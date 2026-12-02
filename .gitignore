@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment files; keep the example templates trackable.
+.env
+.env.*
+frontend/.env.local
+!.env.example
+!.env.*.example
+
+# Frontend dependencies and build output
+frontend/node_modules/
+frontend/dist/
+.vercel/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pydantic
+email-validator
+supabase
+python-dotenv
+google-genai
+postgrest
+httpx
