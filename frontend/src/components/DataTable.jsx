@@ -6,9 +6,27 @@ export default function DataTable({
   rowKey,
   emptyTitle,
   emptyMessage,
+  searchTerm = "",
 }) {
-  if (!rows.length) {
-    return <EmptyState title={emptyTitle}>{emptyMessage}</EmptyState>;
+  const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
+  const visibleRows = normalizedSearch
+    ? rows.filter((row) =>
+        Object.values(row).some(
+          (value) =>
+            (typeof value === "string" || typeof value === "number") &&
+            String(value).toLocaleLowerCase().includes(normalizedSearch),
+        ),
+      )
+    : rows;
+
+  if (!visibleRows.length) {
+    return (
+      <EmptyState
+        title={normalizedSearch ? "No matching records" : emptyTitle}
+      >
+        {normalizedSearch ? "Try a different search term." : emptyMessage}
+      </EmptyState>
+    );
   }
 
   return (
@@ -22,7 +40,7 @@ export default function DataTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, index) => (
+          {visibleRows.map((row, index) => (
             <tr key={rowKey ? rowKey(row) : index}>
               {columns.map((column) => (
                 <td key={column.key}>

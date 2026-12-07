@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client.js";
+import Drawer from "../components/Drawer.jsx";
 import DataTable from "../components/DataTable.jsx";
 import {
   ErrorState,
@@ -9,6 +10,8 @@ import {
   Panel,
   StatusBadge,
 } from "../components/Ui.jsx";
+import DeviceThumbnail from "../components/DeviceThumbnail.jsx";
+import ContextStrip from "../components/ContextStrip.jsx";
 import { shortId } from "../utils/format.js";
 
 const emptyCustomerForm = { name: "", phone: "", email: "", address: "" };
@@ -18,9 +21,14 @@ const emptyDeviceForm = {
   issue_description: "",
 };
 
-export default function CustomersDevicesPage({ onNotice }) {
+export default function CustomersDevicesPage({ onNotice, searchTerm }) {
+  const [drawer,setDrawer] = useState("");
+  const [detail,setDetail] = useState(null);
+  const [tab,setTab] = useState("Customers");
   const [customers, setCustomers] = useState([]);
   const [devices, setDevices] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [ordersError, setOrdersError] = useState("");
   const [customerForm, setCustomerForm] = useState(emptyCustomerForm);
   const [deviceForm, setDeviceForm] = useState(emptyDeviceForm);
   const [filterCustomerId, setFilterCustomerId] = useState("");
@@ -42,6 +50,13 @@ export default function CustomersDevicesPage({ onNotice }) {
       ]);
       setCustomers(customerResult.customers);
       setDevices(deviceResult.devices);
+      const orderResult = await api.listRepairOrders().then(value => ({value}), reason => ({reason}));
+      if (orderResult.reason) {
+        setOrdersError(orderResult.reason.message);
+      } else {
+        setOrders(orderResult.value.orders);
+        setOrdersError("");
+      }
       setDeviceForm((current) => ({
         ...current,
         customer_id:
@@ -131,10 +146,12 @@ export default function CustomersDevicesPage({ onNotice }) {
         description="Keep customer contact details and registered devices together."
       />
 
+      <ContextStrip image="woman-phone-tech.webp" alt="Technician repairing a smartphone" title="Every repair starts with the device" description="Keep customer and device records together so the workshop can follow each intake." />
       {error && <ErrorState message={error} onRetry={() => loadData()} />}
 
-      <div className="content-grid form-grid">
-        <Panel
+      <div className="command-strip"><div className="segment">{["Customers","Devices"].map(v=><button aria-pressed={tab===v} key={v} onClick={()=>setTab(v)}>{v}</button>)}</div><button className="button button-primary" onClick={()=>setDrawer(tab==="Customers"?"Register customer":"Register device")}>+ {tab==="Customers"?"Customer":"Device"}</button></div>
+      {drawer && <Drawer title={drawer} onClose={()=>setDrawer("")}>
+      {drawer==="Register customer" && (<Panel
           title="Register a customer"
           subtitle="Add a customer profile to the workshop."
         >
@@ -193,9 +210,8 @@ export default function CustomersDevicesPage({ onNotice }) {
               {savingCustomer ? "Saving customer…" : "Create customer"}
             </button>
           </form>
-        </Panel>
-
-        <Panel
+        </Panel>)}
+      {drawer==="Register device" && (<Panel
           title="Register a device"
           subtitle="Link a device to an existing customer."
         >
@@ -251,10 +267,12 @@ export default function CustomersDevicesPage({ onNotice }) {
               {savingDevice ? "Saving device…" : "Register device"}
             </button>
           </form>
-        </Panel>
-      </div>
-
-      <Panel
+        </Panel>)}
+      {drawer==="Record details" && detail && <><dl className="record-list">{Object.entries(detail).map(([k,v])=><div key={k}><dt>{k.replaceAll("_"," ")}</dt><dd>{v ?? "—"}</dd></div>)}</dl>
+        <h3>Repair history</h3>{ordersError ? <p className="tool-error">Could not load repair history: {ordersError}</p> :
+          (() => {const related = orders.filter(order => detail.device_id ? order.device_id===detail.device_id : order.customer_id===detail.customer_id);return related.length ? related.map(order=><div className="receipt-line" key={order.order_id}><span>{shortId(order.order_id)} · {devices.find(device=>device.device_id===order.device_id)?.device_name || "Registered device"}</span><StatusBadge value={order.repair_status}/></div>) : <p>No repair orders recorded for this {detail.device_id ? "device" : "customer"}.</p>})()}
+      </>}</Drawer>}
+      {tab==="Customers" && <Panel
         title="Customer directory"
         subtitle={loading ? "Loading customer records…" : `${customers.length} customer records`}
         className="panel-spaced"
@@ -263,8 +281,25 @@ export default function CustomersDevicesPage({ onNotice }) {
           <LoadingState label="Loading customers…" />
         ) : (
           <DataTable
+            searchTerm={searchTerm}
             columns={[
-              { key: "name", label: "Customer" },
+              {
+                key: "name",
+                label: "Customer",
+                render: (row) => (
+                  <span className="customer-cell">
+                    <span className="customer-avatar" aria-hidden="true">
+                      {String(row.name || "?")
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((part) => part[0])
+                        .join("")
+                        .toUpperCase()}
+                    </span>
+                    <button className="row-link" onClick={()=>{setDetail(row);setDrawer("Record details")}}>{row.name}</button>
+                  </span>
+                ),
+              },
               { key: "phone", label: "Phone" },
               { key: "email", label: "Email" },
               {
@@ -283,9 +318,9 @@ export default function CustomersDevicesPage({ onNotice }) {
             emptyMessage="Use the form above to register your first customer."
           />
         )}
-      </Panel>
+      </Panel>}
 
-      <Panel
+      {tab==="Devices" && <Panel
         title="Registered devices"
         subtitle="Devices linked to customer records."
         className="panel-spaced"
@@ -309,8 +344,18 @@ export default function CustomersDevicesPage({ onNotice }) {
           <LoadingState label="Loading devices…" />
         ) : (
           <DataTable
+            searchTerm={searchTerm}
             columns={[
-              { key: "device_name", label: "Device" },
+              {
+                key: "device_name",
+                label: "Device",
+                render: (row) => (
+                  <span className="device-cell">
+                    <DeviceThumbnail name={row.device_name} />
+                    <button className="row-link" onClick={()=>{setDetail(row);setDrawer("Record details")}}>{row.device_name}</button>
+                  </span>
+                ),
+              },
               {
                 key: "customer_id",
                 label: "Customer",
@@ -340,7 +385,7 @@ export default function CustomersDevicesPage({ onNotice }) {
             emptyMessage="Register a device or choose another customer filter."
           />
         )}
-      </Panel>
+      </Panel>}
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client.js";
+import Drawer from "../components/Drawer.jsx";
 import DataTable from "../components/DataTable.jsx";
 import {
   EmptyState,
@@ -11,17 +12,27 @@ import {
   StatusBadge,
 } from "../components/Ui.jsx";
 import { formatCurrency, formatDate, shortId } from "../utils/format.js";
+import ContextStrip from "../components/ContextStrip.jsx";
 
 export default function InvoicesPage({
   onNotice,
   onInvoiceCreated,
   onInvoicePaid,
   onInvoicesLoaded,
+  searchTerm,
 }) {
+  const [creating,setCreating]=useState(false);
+  const [selected,setSelected]=useState(null);
+  const [lines,setLines]=useState(null);
+  const [detailError,setDetailError]=useState("");
+  useEffect(()=>{if(!selected)return;let active=true;setLines(null);setDetailError("");
+    api.invoiceParts(selected.invoice_id).then(v=>{if(active)setLines(v)}).catch(e=>{if(active)setDetailError(e.message)});
+    return ()=>{active=false};
+  },[selected]);
   const [orders, setOrders] = useState([]);
   const [invoices, setInvoices] = useState([]);
   const [orderId, setOrderId] = useState("");
-  const [laborCharge, setLaborCharge] = useState("800");
+  const [laborCharge, setLaborCharge] = useState("");
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [paying, setPaying] = useState("");
@@ -125,9 +136,16 @@ export default function InvoicesPage({
         }
       />
 
+      <ContextStrip image="diagnostics-bench.webp" alt="Electronic tools and components on a workbench" title="Clear repair billing" description="Review parts and labour from completed work before recording payment." />
       {error && <ErrorState message={error} onRetry={loadData} />}
 
-      <div className="content-grid form-grid">
+      <div className="command-strip"><div className="inline-stats"><strong>{formatCurrency(invoices.filter(i=>i.payment_status==="unpaid").reduce((sum,i)=>sum+i.amount,0))}</strong> outstanding</div><button className="button button-primary" onClick={()=>setCreating(true)}>+ Generate invoice</button></div>
+      {selected && <Drawer title="Invoice breakdown" onClose={()=>setSelected(null)}><h3>{selected.invoice_id}</h3><StatusBadge value={selected.payment_status}/><p>Issued {formatDate(selected.issued_at)} · Order {shortId(selected.order_id)}</p>
+      {detailError ? <ErrorState message={detailError}/> : !lines ? <LoadingState label="Loading part charges…"/> : <>
+      {lines.map((l,i)=><div className="receipt-line" key={i}><span>{shortId(l.product_id)} · {l.quantity} × {formatCurrency(l.unit_price)}</span><strong>{formatCurrency(l.quantity*l.unit_price)}</strong></div>)}
+      <div className="receipt-line"><span>Remaining invoiced charges</span><strong>{formatCurrency(selected.amount-lines.reduce((s,l)=>s+l.quantity*l.unit_price,0))}</strong></div></>}
+      <div className="receipt-line"><strong>Total</strong><strong>{formatCurrency(selected.amount)}</strong></div></Drawer>}
+      {creating && <Drawer title="Generate invoice" onClose={()=>setCreating(false)}>
         <Panel
           title="Generate an invoice"
           subtitle="Parts are calculated from the selected repair order."
@@ -176,7 +194,7 @@ export default function InvoicesPage({
             </form>
           )}
         </Panel>
-      </div>
+      </Drawer>}
 
       <Panel
         title="Invoice register"
@@ -187,14 +205,15 @@ export default function InvoicesPage({
           <LoadingState label="Loading invoices…" />
         ) : (
           <DataTable
+            searchTerm={searchTerm}
             columns={[
               {
                 key: "invoice_id",
                 label: "Invoice",
                 render: (invoice) => (
-                  <span className="id-value" title={invoice.invoice_id}>
+                  <button className="row-link" onClick={()=>setSelected(invoice)} title={invoice.invoice_id}>
                     {shortId(invoice.invoice_id)}
-                  </span>
+                  </button>
                 ),
               },
               {

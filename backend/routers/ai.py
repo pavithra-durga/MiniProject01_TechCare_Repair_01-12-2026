@@ -20,9 +20,10 @@ def diagnose_device(
             device_model=payload.device_model,
             device_type=payload.device_type,
             issue_description=payload.issue_description,
+            history=payload.history,
         )
     except AIDiagnosisError as error:
         raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
+            status_code=error.status,
             detail=str(error),
         ) from error

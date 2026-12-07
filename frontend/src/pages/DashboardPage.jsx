@@ -8,7 +8,10 @@ import {
   Panel,
   StatusBadge,
 } from "../components/Ui.jsx";
-import { formatCurrency } from "../utils/format.js";
+
+import DeviceThumbnail from "../components/DeviceThumbnail.jsx";
+import { photos } from "../components/WorkshopTools.jsx";
+import { formatCurrency, formatDate, shortId } from "../utils/format.js";
 
 const emptyReportData = {
   health: null,
@@ -17,7 +20,7 @@ const emptyReportData = {
   revenue: null,
 };
 
-export default function DashboardPage() {
+export default function DashboardPage({ searchTerm, onNavigate }) {
   const [reports, setReports] = useState(emptyReportData);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -26,13 +29,17 @@ export default function DashboardPage() {
     setLoading(true);
     setError("");
     try {
-      const [health, trends, usage, revenue] = await Promise.all([
+      const [health, trends, usage, revenue, jobs, devices, billing] = await Promise.all([
         api.getHealth(),
         api.getRepairTrends(),
         api.getInventoryUsage(),
-        api.getRevenue(),
+        api.getRevenue(), api.listRepairOrders(), api.listDevices(), api.listInvoices(),
       ]);
-      setReports({ health, trends, usage, revenue });
+      const names = new Map(devices.devices.map(d=>[d.device_id,d.device_name]));
+      const recent = jobs.orders.map(o=>({...o,device:names.get(o.device_id)||o.device_id})).sort((a,b)=>String(b.end_date||b.start_date||"").localeCompare(String(a.end_date||a.start_date||""))).slice(0,6);
+      const months = {};
+      for(const i of billing.invoices){if(i.issued_at){const m=i.issued_at.slice(0,7);months[m]=(months[m]||0)+i.amount;}}
+      setReports({ health, trends, usage, revenue, recent, months:Object.entries(months).sort().slice(-6) });
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -91,33 +98,30 @@ export default function DashboardPage() {
         }
       />
 
+      <section className="workshop-hero">
+        <img src="/images/devices/service-centre.jpg" alt="Technician repairing electronics at a service-centre workbench" />
+        <div>
+          <p className="hero-caption">TECHCARE SERVICE CENTRE</p>
+          <h2>Service desk</h2>
+          <p>Review your repair queue, investigate a fault or prepare an estimate for the next intake.</p>
+          <button className="button hero-action" onClick={() => onNavigate("repairs","create")}>Open repair order →</button>
+          <button className="hero-link" onClick={() => onNavigate("assistant")}>Repair assistant</button> <button className="hero-link" onClick={()=>onNavigate("inventory")}>Inventory</button>
+        </div>
+      </section>
+      <div className="device-route-grid" aria-label="Start diagnosis by device category">
+        {Object.entries(photos).map(([category, src]) => (
+          <button className="device-route" key={category} onClick={() => onNavigate("assistant", category)} type="button">
+            <img src={src} alt="" />
+            <span>{category}<small>Start a device assessment →</small></span>
+          </button>
+        ))}
+      </div>
       {loading && <LoadingState label="Connecting to the TechCare API…" />}
       {error && <ErrorState message={error} onRetry={loadReports} />}
 
       {!loading && !error && reports.trends && (
         <>
-          <section className="welcome-banner">
-            <div className="welcome-copy">
-              <span className="welcome-kicker">SHOP PULSE</span>
-              <h2>Repair operations, in focus.</h2>
-              <p>
-                Track each job from customer intake to completion, with stock
-                and billing in one workspace.
-              </p>
-            </div>
-            <div className="api-status">
-              <span className="api-status-dot" />
-              <div>
-                <strong>{reports.health?.status === "ok" ? "API online" : "API status unknown"}</strong>
-                <span>Supabase-backed workspace</span>
-              </div>
-            </div>
-            <div className="banner-decoration" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </div>
-          </section>
+
 
           <div className="metric-grid">
             {metrics.map((metric) => (
@@ -129,7 +133,14 @@ export default function DashboardPage() {
             ))}
           </div>
 
-          <div className="content-grid dashboard-grid">
+          <div className="desk-split">
+            <Panel title="Recent activity" subtitle="Latest recorded opening or closure">
+              {reports.recent.length ? reports.recent.map(o=><div className="activity-line" key={o.order_id}><DeviceThumbnail name={o.device}/><div><strong>{o.device}</strong><small>{shortId(o.order_id)} · {formatDate(o.end_date||o.start_date)}</small></div><StatusBadge value={o.repair_status}/></div>) : <p>No repair activity recorded.</p>}
+            </Panel>
+            <Panel title="Billing trend" subtitle="Invoiced revenue by issue month">
+              {reports.months.length ? reports.months.map(([month,total])=><div className="trend-line" key={month}><span>{month}</span><i style={{width:(total/Math.max(1,...reports.months.map(m=>m[1]))*55)+"%"}}/><strong>{formatCurrency(total)}</strong></div>):<p>No dated invoices recorded.</p>}
+            </Panel>
+          </div><div className="content-grid dashboard-grid">
             <Panel
               title="Repair status"
               subtitle="Order count by current status"
@@ -167,6 +178,7 @@ export default function DashboardPage() {
               className="grid-span-2"
             >
               <DataTable
+                searchTerm={searchTerm}
                 columns={[
                   { key: "product_name", label: "Part" },
                   { key: "product_id", label: "Product ID" },
@@ -211,6 +223,7 @@ export default function DashboardPage() {
               className="grid-span-1"
             >
               <DataTable
+                searchTerm={searchTerm}
                 columns={[
                   { key: "product_name", label: "Item" },
                   { key: "quantity", label: "Remaining" },

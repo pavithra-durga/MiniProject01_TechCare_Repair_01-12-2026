@@ -1,0 +1,86 @@
+{
+  "synthetic_academic_data": true,
+  "selection": {
+    "repair_cost_inr": {
+      "algorithm": "GradientBoostingRegressor",
+      "candidate": "machine_learning/models/repair_cost_inr_boosting.joblib",
+      "sha256": "1e0d3704d95e61770b2317f78fbbf11ae5ad51c49c5ad0c5aeb54035b785d022"
+    },
+    "repair_duration_hours": {
+      "algorithm": "GradientBoostingRegressor",
+      "candidate": "machine_learning/models/repair_duration_hours_boosting.joblib",
+      "sha256": "71268dea2bcf059438db557c770f91aee544ff5ff972052ea7a02e9081fb2b1e"
+    }
+  },
+  "verified_validation": {
+    "repair_cost_inr": {
+      "median": {
+        "mae": 1755.7066666666667,
+        "rmse": 2741.2299429270797,
+        "r2": -0.05696299198153976,
+        "median_absolute_error": 1260.0
+      },
+      "linear": {
+        "mae": 542.9441256864654,
+        "rmse": 893.0339362736023,
+        "r2": 0.8878227541675672,
+        "median_absolute_error": 343.41087127587093
+      },
+      "tree": {
+        "mae": 400.4238835978836,
+        "rmse": 705.539403099996,
+        "r2": 0.9299817271189242,
+        "median_absolute_error": 190.0
+      },
+      "forest": {
+        "mae": 353.6799021478521,
+        "rmse": 638.5737776682641,
+        "r2": 0.9426423950051246,
+        "median_absolute_error": 163.50755952380968,
+        "mae_gap": 170.18743808183874
+      },
+      "boosting": {
+        "mae": 364.0387406127717,
+        "rmse": 622.8641481202325,
+        "r2": 0.945429803860416,
+        "median_absolute_error": 206.13834194981996,
+        "mae_gap": 20.134369348262624
+      }
+    },
+    "repair_duration_hours": {
+      "median": {
+        "mae": 7.754746666666668,
+        "rmse": 17.260175549512816,
+        "r2": -0.1334447526259741,
+        "median_absolute_error": 2.25
+      },
+      "linear": {
+        "mae": 2.8372937657373627,
+        "rmse": 5.365581785113768,
+        "r2": 0.8904673544881245,
+        "median_absolute_error": 1.6641593361149538
+      },
+      "tree": {
+        "mae": 3.3358697195767193,
+        "rmse": 6.392161208952708,
+        "r2": 0.8445447556660546,
+        "median_absolute_error": 1.8523333333333338
+      },
+      "forest": {
+        "mae": 2.8425851089377283,
+        "rmse": 5.461559645165927,
+        "r2": 0.8865137355209806,
+        "median_absolute_error": 1.663614642857143,
+        "mae_gap": 1.1780875017058332
+      },
+      "boosting": {
+        "mae": 2.7690716107054327,
+        "rmse": 5.308181984247,
+        "r2": 0.8927983310770451,
+        "median_absolute_error": 1.608181844054706,
+        "mae_gap": -0.17734501701350291
+      }
+    }
+  },
+  "rationale": "Cost: accept slightly higher MAE for lower RMSE and smaller generalization gap than the forest. Duration: boosting leads on validation MAE and RMSE."
+}

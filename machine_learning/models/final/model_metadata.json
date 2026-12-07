@@ -1,0 +1,270 @@
+{
+  "synthetic_academic_data": true,
+  "dataset_size": 5000,
+  "dataset_sha256": "19571408447c96af928292adac7cb72d7cc7acdc51d8aaddd2c934877d5fdf0a",
+  "input_schema": {
+    "device_age_months": {
+      "type": "number"
+    },
+    "battery_health": {
+      "type": "number"
+    },
+    "previous_repairs": {
+      "type": "number"
+    },
+    "technician_experience_years": {
+      "type": "number"
+    },
+    "device_type": {
+      "type": "string"
+    },
+    "brand": {
+      "type": "string"
+    },
+    "device_model": {
+      "type": "string"
+    },
+    "warranty_status": {
+      "type": "string"
+    },
+    "issue_type": {
+      "type": "string"
+    },
+    "damage_severity": {
+      "type": "string"
+    },
+    "water_damage": {
+      "type": "boolean"
+    },
+    "spare_part_required": {
+      "type": "string"
+    },
+    "spare_part_availability": {
+      "type": "string"
+    },
+    "repair_complexity": {
+      "type": "string"
+    }
+  },
+  "supported_categories": {
+    "device_type": [
+      "Laptop",
+      "Smartphone",
+      "Smartwatch",
+      "Tablet"
+    ],
+    "brand": [
+      "ASUS",
+      "Amazfit",
+      "Apple",
+      "Dell",
+      "HP",
+      "Lenovo",
+      "Noise",
+      "OnePlus",
+      "Samsung",
+      "Xiaomi",
+      "realme",
+      "vivo"
+    ],
+    "device_model": [
+      "ColorFit Pro 3",
+      "GTS 2 mini",
+      "Galaxy A14 5G",
+      "Galaxy Tab A8",
+      "Galaxy Watch4",
+      "IdeaPad Slim 3",
+      "Inspiron 15 3520",
+      "Nord CE 2",
+      "Pavilion 15",
+      "Redmi Note 12",
+      "Tab M10 HD (2nd Gen)",
+      "Vivobook 15",
+      "Y21",
+      "iPad (9th generation)",
+      "iPhone 13",
+      "narzo 50"
+    ],
+    "warranty_status": [
+      "Expired",
+      "Within term"
+    ],
+    "issue_type": [
+      "Battery failure",
+      "Charging port failure",
+      "Keyboard failure",
+      "Motherboard failure",
+      "Overheating",
+      "Screen damage",
+      "Software issues",
+      "Storage failure"
+    ],
+    "damage_severity": [
+      "Minor",
+      "Moderate",
+      "Severe"
+    ],
+    "water_damage": [
+      false,
+      true
+    ],
+    "spare_part_required": [
+      "Battery",
+      "Charging port",
+      "Display assembly",
+      "Keyboard",
+      "None required",
+      "SSD",
+      "System board"
+    ],
+    "spare_part_availability": [
+      "In stock",
+      "Local supplier",
+      "Not needed",
+      "Special order"
+    ],
+    "repair_complexity": [
+      "High",
+      "Low",
+      "Medium"
+    ]
+  },
+  "device_catalog": [
+    {
+      "device_type": "Smartphone",
+      "brand": "realme",
+      "device_model": "narzo 50"
+    },
+    {
+      "device_type": "Smartphone",
+      "brand": "Xiaomi",
+      "device_model": "Redmi Note 12"
+    },
+    {
+      "device_type": "Smartphone",
+      "brand": "vivo",
+      "device_model": "Y21"
+    },
+    {
+      "device_type": "Smartphone",
+      "brand": "OnePlus",
+      "device_model": "Nord CE 2"
+    },
+    {
+      "device_type": "Smartwatch",
+      "brand": "Amazfit",
+      "device_model": "GTS 2 mini"
+    },
+    {
+      "device_type": "Laptop",
+      "brand": "Dell",
+      "device_model": "Inspiron 15 3520"
+    },
+    {
+      "device_type": "Laptop",
+      "brand": "Lenovo",
+      "device_model": "IdeaPad Slim 3"
+    },
+    {
+      "device_type": "Laptop",
+      "brand": "ASUS",
+      "device_model": "Vivobook 15"
+    },
+    {
+      "device_type": "Smartwatch",
+      "brand": "Samsung",
+      "device_model": "Galaxy Watch4"
+    },
+    {
+      "device_type": "Tablet",
+      "brand": "Samsung",
+      "device_model": "Galaxy Tab A8"
+    },
+    {
+      "device_type": "Tablet",
+      "brand": "Lenovo",
+      "device_model": "Tab M10 HD (2nd Gen)"
+    },
+    {
+      "device_type": "Smartphone",
+      "brand": "Apple",
+      "device_model": "iPhone 13"
+    },
+    {
+      "device_type": "Smartwatch",
+      "brand": "Noise",
+      "device_model": "ColorFit Pro 3"
+    },
+    {
+      "device_type": "Smartphone",
+      "brand": "Samsung",
+      "device_model": "Galaxy A14 5G"
+    },
+    {
+      "device_type": "Laptop",
+      "brand": "HP",
+      "device_model": "Pavilion 15"
+    },
+    {
+      "device_type": "Tablet",
+      "brand": "Apple",
+      "device_model": "iPad (9th generation)"
+    }
+  ],
+  "library_versions": {
+    "python": "3.14.7",
+    "scikit-learn": "1.9.1",
+    "numpy": "2.5.5",
+    "pandas": "3.1.2",
+    "joblib": "1.6.0",
+    "scipy": "1.18.1"
+  },
+  "limitations": [
+    "Synthetic workshop assumptions; real-world pricing and turnaround are unvalidated.",
+    "Unknown categories are ignored by the encoder. New models and rare groups have limited support.",
+    "Point estimates have no guaranteed positive bound or calibrated uncertainty. Validate inputs and outputs at serving time.",
+    "Feature importance reflects training splits and correlated inputs; it has no causal interpretation."
+  ],
+  "models": {
+    "repair_cost_inr": {
+      "algorithm": "GradientBoostingRegressor",
+      "candidate": "machine_learning/models/repair_cost_inr_boosting.joblib",
+      "sha256": "1e0d3704d95e61770b2317f78fbbf11ae5ad51c49c5ad0c5aeb54035b785d022",
+      "export": "repair_cost_model.joblib",
+      "unit": "INR",
+      "validation": {
+        "mae": 364.0387406127717,
+        "rmse": 622.8641481202325,
+        "r2": 0.945429803860416,
+        "median_absolute_error": 206.13834194981996,
+        "mae_gap": 20.134369348262624
+      },
+      "test": {
+        "mae": 359.9953799503063,
+        "rmse": 570.4861794945128,
+        "r2": 0.9473031712537655,
+        "median_absolute_error": 222.31278400489214
+      }
+    },
+    "repair_duration_hours": {
+      "algorithm": "GradientBoostingRegressor",
+      "candidate": "machine_learning/models/repair_duration_hours_boosting.joblib",
+      "sha256": "71268dea2bcf059438db557c770f91aee544ff5ff972052ea7a02e9081fb2b1e",
+      "export": "repair_duration_model.joblib",
+      "unit": "hours",
+      "validation": {
+        "mae": 2.7690716107054327,
+        "rmse": 5.308181984247,
+        "r2": 0.8927983310770451,
+        "median_absolute_error": 1.608181844054706,
+        "mae_gap": -0.17734501701350291
+      },
+      "test": {
+        "mae": 3.3078316605018627,
+        "rmse": 6.6635367444722995,
+        "r2": 0.8747083697630775,
+        "median_absolute_error": 1.5879758773260853
+      }
+    }
+  }
+}

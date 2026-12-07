@@ -10,6 +10,9 @@ import {
   Panel,
   StatusBadge,
 } from "../components/Ui.jsx";
+import Drawer from "../components/Drawer.jsx";
+import DeviceThumbnail from "../components/DeviceThumbnail.jsx";
+import ContextStrip from "../components/ContextStrip.jsx";
 import { formatCurrency, formatDate, shortId } from "../utils/format.js";
 
 const DEFAULT_TECHNICIAN = "Karthik Nair";
@@ -30,10 +33,19 @@ function getDeviceType(device) {
 
 export default function RepairOrdersPage({
   onNotice,
+  initialAction,
+  draft,
   onOrderCreated,
   onOrderCompleted,
   onOrdersLoaded,
+  searchTerm,
 }) {
+  const [drawer,setDrawer] = useState(initialAction === "create" ? "New order" : "");
+  const [detail,setDetail] = useState(null);
+  const [filter,setFilter] = useState("All statuses");
+  const [layout,setLayout] = useState("Table");
+  const [sort,setSort] = useState("Newest");
+  const [customers,setCustomers] = useState([]);
   const [devices, setDevices] = useState([]);
   const [orders, setOrders] = useState([]);
   const [inventory, setInventory] = useState([]);
@@ -51,6 +63,7 @@ export default function RepairOrdersPage({
   const [savingOrder, setSavingOrder] = useState(false);
   const [recordingPart, setRecordingPart] = useState(false);
   const [completingOrder, setCompletingOrder] = useState("");
+  const [updatingStatus, setUpdatingStatus] = useState(false);
   const [error, setError] = useState("");
 
   const activeOrders = orders.filter(
@@ -72,10 +85,10 @@ export default function RepairOrdersPage({
     setLoading(true);
     setError("");
     try {
-      const [deviceResult, orderResult, inventoryResult] = await Promise.all([
+      const [deviceResult, orderResult, inventoryResult, customerResult] = await Promise.all([
         api.listDevices(),
         api.listRepairOrders(),
-        api.listInventory(),
+        api.listInventory(), api.listCustomers(),
       ]);
       const nextActiveOrders = orderResult.orders.filter(
         (order) =>
@@ -83,6 +96,7 @@ export default function RepairOrdersPage({
           order.repair_status !== "cancelled",
       );
 
+      setCustomers(customerResult.customers);
       setDevices(deviceResult.devices);
       setOrders(orderResult.orders);
       setInventory(inventoryResult.items);
@@ -230,6 +244,25 @@ export default function RepairOrdersPage({
     }
   }
 
+  async function handleStatusUpdate(nextStatus) {
+    if (!detail || updatingStatus) return;
+    setUpdatingStatus(true);
+    try {
+      await api.updateRepairStatus(detail.order_id, nextStatus);
+      setDrawer("");
+      const refreshError = await loadData();
+      onNotice(refreshError ? `Status updated, but refreshing records failed: ${refreshError.message}` : `Repair order moved to ${nextStatus.replaceAll("_", " ")}.`, refreshError ? "error" : "success");
+    } catch (submitError) {
+      onNotice(submitError.message, "error");
+    } finally {
+      setUpdatingStatus(false);
+    }
+  }
+
+  const rows = orders.map(o=>{const d=devices.find(d=>d.device_id===o.device_id);return {...o,device_name:d?.device_name || o.device_id, issue_description:d?.issue_description,customer_name:customers.find(c=>c.customer_id===o.customer_id)?.name || o.customer_id};})
+    .filter(o=>(filter==="All statuses" || o.repair_status===filter) && Object.values(o).join(" ").toLowerCase().includes((searchTerm||"").toLowerCase()))
+    .sort((a,b)=>(sort==="Newest"?-1:1)*String(a.start_date||"").localeCompare(String(b.start_date||"")));
+  function inspect(o){setDetail(o);setDrawer("Order details");}
   return (
     <>
       <PageHeading
@@ -237,7 +270,7 @@ export default function RepairOrdersPage({
         title="Repair orders"
         description="Create jobs, record parts, and complete repairs with live order data."
         action={
-          <button
+      <button
             className="button button-secondary"
             disabled={loading || diagnosing}
             onClick={loadData}
@@ -248,13 +281,20 @@ export default function RepairOrdersPage({
         }
       />
 
+      <ContextStrip image="laptop-inspection.webp" alt="Technician inspecting laptop components" title="From intake to completion" description="Track registered devices, assigned technicians, parts usage and repair status." />
       {error && <ErrorState message={error} onRetry={loadData} />}
 
-      <div className="content-grid repair-top-grid">
-        <Panel
+      <div className="command-strip"><div className="inline-stats"><strong>{activeOrders.length}</strong> active jobs</div>
+      {["Diagnosis","Record usage","New order"].map(v=><button key={v} className={"button "+(v==="New order"?"button-primary":"button-secondary")} onClick={()=>setDrawer(v)}>{v}</button>)}</div>
+      <div className="filters"><select aria-label="Filter repair status" value={filter} onChange={e=>setFilter(e.target.value)}>{["All statuses",...new Set(orders.map(o=>o.repair_status))].map(v=><option key={v}>{v}</option>)}</select>
+      <select aria-label="Sort orders" value={sort} onChange={e=>setSort(e.target.value)}><option>Newest</option><option>Oldest</option></select>
+      <select aria-label="Order layout" value={layout} onChange={e=>setLayout(e.target.value)}><option>Table</option><option>Kanban</option></select></div>
+      {drawer && <Drawer title={drawer} onClose={()=>setDrawer("")}>
+      {drawer==="New order" && (<Panel
           title="Create a repair order"
           subtitle="Assign a registered device to a technician."
         >
+          {draft?.estimate && <aside className="intake-review"><strong>ML estimate for intake planning</strong><p>{draft.intake.brand} {draft.intake.device_model} · {draft.intake.issue_type}</p><p>{formatCurrency(draft.estimate.estimated_repair_cost_inr)} · {draft.estimate.estimated_repair_duration_hours.toLocaleString("en-IN",{maximumFractionDigits:2})} hours</p><small>Confirm the registered device and final customer quote. Estimates are not stored in the repair order schema.</small></aside>}
           {loading ? (
             <LoadingState label="Loading registered devices…" />
           ) : devices.length === 0 ? (
@@ -296,9 +336,8 @@ export default function RepairOrdersPage({
               </button>
             </form>
           )}
-        </Panel>
-
-        <Panel
+        </Panel>)}
+      {drawer==="Record usage" && (<Panel
           title="Record spare parts used"
           subtitle="Deduct stock and attach parts to an active repair order."
         >
@@ -379,10 +418,8 @@ export default function RepairOrdersPage({
               )}
             </form>
           )}
-        </Panel>
-      </div>
-
-      <Panel
+        </Panel>)}
+      {drawer==="Diagnosis" && (<Panel
         title="AI Repair Advisor"
         subtitle="Analyze the selected device and check recommended parts against current stock."
         className="panel-spaced"
@@ -489,26 +526,19 @@ export default function RepairOrdersPage({
                     </ul>
                   )}
                 </div>
-                <div className="advisor-estimates">
-                  <div>
-                    <span>Estimated Labor Charge</span>
-                    <strong>
-                      {formatCurrency(diagnosis.estimated_labor_charge)}
-                    </strong>
-                  </div>
-                  <div>
-                    <span>Estimated Turnaround</span>
-                    <strong>
-                      {diagnosis.estimated_turnaround_hours} hours
-                    </strong>
-                  </div>
-                </div>
+                <p>{diagnosis.inspection_advice}</p>
               </section>
             )}
           </div>
         )}
-      </Panel>
-
+      </Panel>)}
+      {drawer==="Order details" && detail && <><h3>{detail.device_name}</h3><p>{detail.customer_name} · {detail.assigned_technician}</p><p>{detail.issue_description}</p>
+      <StatusBadge value={detail.repair_status}/><ol className="timeline"><li>Opened · {formatDate(detail.start_date)}</li>{detail.end_date && <li>Closed · {formatDate(detail.end_date)}</li>}</ol>
+      <div className="tool-actions">{(detail.repair_status === "pending" || detail.repair_status === "repaired") && <button className="button button-secondary" disabled={updatingStatus} onClick={() => handleStatusUpdate("in_progress")}>Move to in progress</button>}
+      {detail.repair_status === "in_progress" && <button className="button button-primary" disabled={updatingStatus} onClick={() => handleStatusUpdate("repaired")}>Mark repaired</button>}
+      {["pending","in_progress","repaired"].includes(detail.repair_status) && <button className="button button-secondary" disabled={updatingStatus} onClick={() => handleStatusUpdate("cancelled")}>Cancel order</button>}</div>
+      <small>{detail.order_id}</small></>}
+      </Drawer>}
       <Panel
         title="Repair orders"
         subtitle={`${orders.length} orders from the live API`}
@@ -517,7 +547,8 @@ export default function RepairOrdersPage({
         {loading ? (
           <LoadingState label="Loading repair orders…" />
         ) : (
-          <DataTable
+          layout==="Kanban" && rows.length ? <div className="kanban">{[...new Set(rows.map(o=>o.repair_status))].map(status=><section key={status}><StatusBadge value={status}/>{rows.filter(o=>o.repair_status===status).map(o=><button key={o.order_id} onClick={()=>inspect(o)}><DeviceThumbnail name={o.device_name}/><strong>{o.device_name}</strong><small>{o.customer_name} · {shortId(o.order_id)}</small><p>{o.issue_description}</p></button>)}</section>)}</div> : <DataTable
+            searchTerm={searchTerm}
             columns={[
               {
                 key: "order_id",
@@ -531,10 +562,19 @@ export default function RepairOrdersPage({
               {
                 key: "device_id",
                 label: "Device",
-                render: (order) =>
-                  devices.find((device) => device.device_id === order.device_id)
-                    ?.device_name || shortId(order.device_id),
+                render: (order) => {
+                  const device = devices.find(
+                    (item) => item.device_id === order.device_id,
+                  );
+                  return (
+                    <span className="device-cell">
+                      <DeviceThumbnail name={device?.device_name} compact />
+                      <button className="row-link" onClick={()=>inspect(order)}>{order.device_name}</button>
+                    </span>
+                  );
+                },
               },
+              {key:"customer_name",label:"Customer"}, {key:"issue_description",label:"Fault"},
               { key: "assigned_technician", label: "Technician" },
               {
                 key: "repair_status",
@@ -567,7 +607,7 @@ export default function RepairOrdersPage({
                   ),
               },
             ]}
-            rows={orders}
+            rows={rows}
             rowKey={(order) => order.order_id}
             emptyTitle="No repair orders yet"
             emptyMessage="Create an order above to begin tracking repair work."

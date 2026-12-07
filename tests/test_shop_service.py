@@ -43,6 +43,15 @@ class FakeRepairOrderDAO:
         self.updated_statuses.append(status)
         return self.order
 
+    def transition_status(
+        self, order_id: str, previous_status: str, next_status: str
+    ) -> dict[str, object] | None:
+        if order_id != self.order["order_id"] or self.order["repair_status"] != previous_status:
+            return None
+        self.order["repair_status"] = next_status
+        self.updated_statuses.append(next_status)
+        return self.order
+
     def add_part_used(
         self,
         order_id: str,
@@ -99,6 +108,15 @@ def make_service(
 
 
 class ShopServiceWorkflowTests(unittest.TestCase):
+    def test_repair_progress_updates_order_and_device(self) -> None:
+        service, order_dao, device_dao, _ = make_service("in_progress")
+        updated = service.update_repair_order_status("order-1", "repaired")
+        self.assertEqual(updated["repair_status"], "repaired")
+        self.assertEqual(order_dao.updated_statuses, ["repaired"])
+        self.assertEqual(device_dao.updated_statuses, ["repaired"])
+        with self.assertRaisesRegex(ValueError, "Cannot move"):
+            service.update_repair_order_status("order-1", "pending")
+
     def test_part_usage_rejects_completed_and_cancelled_orders(self) -> None:
         for status in ("completed", "cancelled"):
             with self.subTest(status=status):

@@ -5,6 +5,8 @@ from fastapi import APIRouter, HTTPException, Path, status
 from backend.dependencies import (
     BillingServiceDependency,
     InvoiceDAODependency,
+    InventoryDAODependency,
+    RepairOrderDAODependency,
     InventoryServiceDependency,
     ShopServiceDependency,
     ReportServiceDependency,
@@ -13,6 +15,7 @@ from backend.schemas import (
     InventoryCreate,
     InventoryListResponse,
     InventoryResponse,
+    InventoryUpdate,
     InventoryUsageReportResponse,
     InvoiceListResponse,
     InvoiceGenerateRequest,
@@ -86,6 +89,23 @@ def record_spare_part_used(
         )
     except ValueError as error:
         raise _service_error(error) from error
+
+
+@router.patch("/inventory/{product_id}", response_model=InventoryResponse)
+def adjust_stock(product_id: str, payload: InventoryUpdate, inventory: InventoryDAODependency):
+    item = inventory.adjust_stock(product_id, payload.previous_quantity, payload.quantity)
+    if item is None:
+        raise HTTPException(409, "Stock changed or the item is unavailable. Refresh before adjusting.")
+    return item
+
+
+@router.get("/invoices/{invoice_id}/parts")
+def invoice_parts(invoice_id: str, invoices: InvoiceDAODependency, orders: RepairOrderDAODependency):
+    invoice = invoices.get_by_id(invoice_id)
+    if not invoice:
+        raise HTTPException(404, "Invoice not found.")
+    return [{"product_id": p["product_id"], "quantity": p["quantity_used"], "unit_price": p["unit_price"]}
+            for p in orders.list_parts_for_order(invoice["order_id"])]
 
 
 @router.get("/invoices", response_model=InvoiceListResponse)

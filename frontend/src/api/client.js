@@ -1,8 +1,11 @@
+import { supabase } from "../auth/supabase.js";
+
 const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL || "/api"
 ).replace(/\/+$/, "");
-const REQUEST_TIMEOUT_MS = 10_000;
-const AI_REQUEST_TIMEOUT_MS = 60_000;
+// Render Free services can need about a minute to wake after an idle period.
+const REQUEST_TIMEOUT_MS = 75_000;
+const AI_REQUEST_TIMEOUT_MS = 170_000;
 
 function formatValidationErrors(details) {
   if (!Array.isArray(details)) {
@@ -64,10 +67,25 @@ async function request(
   }
 
   try {
+    const headers = new Headers();
+    if (body !== undefined) {
+      headers.set("Content-Type", "application/json");
+    }
+
+    if (supabase) {
+      const { data, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError) {
+        throw new Error("Could not retrieve the Supabase session.");
+      }
+      if (data.session?.access_token) {
+        headers.set("Authorization", `Bearer ${data.session.access_token}`);
+      }
+    }
+
     const response = await fetch(`${API_BASE_URL}${path}`, {
       method,
       signal: controller.signal,
-      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
 
@@ -77,7 +95,13 @@ async function request(
       : await response.text();
 
     if (!response.ok) {
-      throw new Error(getErrorMessage(data, response.status));
+      const message = response.status === 401
+        ? "Your session has expired. Sign out and sign in again."
+        : getErrorMessage(data, response.status);
+      const error = new Error(message);
+      error.code = data?.error?.code;
+      error.status = response.status;
+      throw error;
     }
 
     return data;
@@ -87,6 +111,7 @@ async function request(
         `The TechCare API request timed out after ${Math.round(timeoutMs / 1000)} seconds.`,
       );
     }
+    if (error instanceof TypeError) throw new Error("Could not reach the TechCare API. Check your connection and try again.");
     throw error;
   } finally {
     clearTimeout(timeoutId);
@@ -99,6 +124,9 @@ function encodeId(value) {
 }
 
 export const api = {
+  mlMetadata: (signal) => request("/ml/metadata", { signal }),
+  mlMetrics: (signal) => request("/ml/metrics", { signal }),
+  predictRepair: (body) => request("/ml/predict", { method: "POST", body }),
   getHealth: () => request("/health"),
 
   listCustomers: () => request("/customers"),
@@ -121,6 +149,10 @@ export const api = {
     request(`/repair-orders/${encodeId(orderId)}/complete`, {
       method: "POST",
     }),
+  updateRepairStatus: (orderId, status) =>
+    request(`/repair-orders/${encodeId(orderId)}/status`, {
+      method: "PATCH", body: { status },
+    }),
   diagnoseDevice: (diagnosis) =>
     request("/ai/diagnose", {
       method: "POST",
@@ -129,6 +161,8 @@ export const api = {
     }),
 
   listInventory: () => request("/inventory"),
+  adjustStock: (id, previous, quantity) => request(`/inventory/${encodeId(id)}`, {method:"PATCH",body:{previous_quantity:previous,quantity}}),
+  invoiceParts: id => request(`/invoices/${encodeId(id)}/parts`),
   addInventoryItem: (item) =>
     request("/inventory", { method: "POST", body: item }),
   recordSparePartUsed: (partUsage) =>

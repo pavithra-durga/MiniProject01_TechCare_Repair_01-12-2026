@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, StringConstraints
 
 NonBlankString = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1)
@@ -16,6 +16,52 @@ DeviceStatus = Literal[
 ]
 RepairStatus = DeviceStatus
 PaymentStatus = Literal["paid", "unpaid"]
+
+
+class MLIntake(BaseModel):
+    """Intake measurements within the synthetic workshop's modeled ranges."""
+
+    model_config = ConfigDict(extra="forbid", strict=True)
+    device_age_months: int = Field(ge=1, le=45)
+    battery_health: float = Field(ge=0, le=100, allow_inf_nan=False)
+    previous_repairs: int = Field(ge=0, le=5)
+    technician_experience_years: int = Field(ge=1, le=18)
+    device_type: str
+    brand: str
+    device_model: str
+    warranty_status: str
+    issue_type: str
+    damage_severity: str
+    water_damage: bool
+    spare_part_required: str
+    spare_part_availability: str
+    repair_complexity: str
+
+
+class MLPrediction(BaseModel):
+    estimated_repair_cost_inr: float = Field(gt=0, allow_inf_nan=False)
+    estimated_repair_duration_hours: float = Field(gt=0, allow_inf_nan=False)
+    model_name: str
+    disclaimer: str
+
+
+class MLHealth(BaseModel):
+    status: Literal["ready"]
+
+
+class MLMetadata(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    input_schema: dict[str, dict[str, str]]
+    supported_categories: dict[str, list[str | bool]]
+    limitations: list[str]
+    models: dict[str, dict]
+
+
+class MLMetrics(BaseModel):
+    synthetic_academic_data: bool
+    test_rows: int
+    targets: dict[str, dict]
+    limitations: list[str]
 
 
 class CustomerCreate(BaseModel):
@@ -66,6 +112,10 @@ class RepairOrderCreate(BaseModel):
     assigned_technician: NonBlankString
 
 
+class RepairOrderStatusUpdate(BaseModel):
+    status: Literal["in_progress", "repaired", "cancelled"]
+
+
 class CompleteRepairOrderRequest(BaseModel):
     order_id: NonBlankString
 
@@ -109,6 +159,7 @@ class InventoryCreate(BaseModel):
 
 class InventoryUpdate(BaseModel):
     quantity: int = Field(ge=0, strict=True)
+    previous_quantity: int = Field(ge=0, strict=True)
 
 
 class InventoryResponse(BaseModel):
@@ -122,10 +173,16 @@ class InventoryListResponse(BaseModel):
     items: list[InventoryResponse]
 
 
+class DiagnosisTurn(BaseModel):
+    symptom: str = Field(min_length=1, max_length=1800)
+    assessment: str = Field(max_length=900)
+
+
 class DiagnosisRequest(BaseModel):
-    device_model: NonBlankString
-    device_type: NonBlankString
-    issue_description: NonBlankString
+    device_model: NonBlankString = Field(max_length=160)
+    device_type: NonBlankString = Field(max_length=50)
+    issue_description: NonBlankString = Field(max_length=1800)
+    history: list[DiagnosisTurn] = Field(default_factory=list, max_length=3)
 
 
 class RecommendedPart(BaseModel):
@@ -138,8 +195,10 @@ class DiagnosisResponse(BaseModel):
     likely_cause: str
     diagnostic_steps: list[str]
     recommended_parts: list[RecommendedPart]
-    estimated_labor_charge: float = Field(ge=0, allow_inf_nan=False)
-    estimated_turnaround_hours: float = Field(ge=0, allow_inf_nan=False)
+    reasoning_summary: str = ""
+    inspection_advice: str = ""
+    follow_up_question: str = ""
+    suggested_fault: str = ""
 
 
 class InvoiceGenerateRequest(BaseModel):

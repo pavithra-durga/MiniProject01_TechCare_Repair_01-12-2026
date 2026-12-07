@@ -51,3 +51,8 @@ class InventoryDAO:
 
     def list_all(self) -> list[dict[str, Any]]:
         return self.client.table("inventory").select("*").execute().data
+
+    def adjust_stock(self, product_id: str, previous: int, quantity: int) -> dict[str, Any] | None:
+        response = (self.client.table("inventory").update({"quantity": quantity})
+                    .eq("product_id", product_id).eq("quantity", previous).execute())
+        return response.data[0] if response.data else None

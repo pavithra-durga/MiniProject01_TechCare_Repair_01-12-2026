@@ -9,7 +9,7 @@ from google.genai import errors as genai_errors
 
 from backend.dependencies import get_ai_service
 from backend.routers.ai import diagnose_device
-from backend.schemas import DiagnosisRequest, DiagnosisResponse
+from backend.schemas import DiagnosisRequest, DiagnosisResponse, DiagnosisTurn
 from services.ai_service import (
     AIDiagnosisError,
     AIConfigurationError,
@@ -38,8 +38,10 @@ def valid_diagnosis_payload() -> dict[str, object]:
                 "reason": "The panel is the component that produces the image.",
             }
         ],
-        "estimated_labor_charge": 45.0,
-        "estimated_turnaround_hours": 2.5,
+        "reasoning_summary": "The reported flicker is consistent with display damage.",
+        "inspection_advice": "A technician should inspect the display connector.",
+        "follow_up_question": "Did the flicker begin after a drop?",
+        "suggested_fault": "Screen damage",
     }
 
 
@@ -72,7 +74,7 @@ class AIServiceTests(unittest.TestCase):
         self.assertTrue(result.recommended_parts[0].in_stock)
         factory.assert_called_once_with()
         call = models.generate_content.call_args.kwargs
-        self.assertEqual(call["model"], "gemini-2.5-flash")
+        self.assertEqual(call["model"], os.getenv("GEMINI_MODEL") or "gemini-3.5-flash")
         self.assertEqual(call["config"]["response_mime_type"], "application/json")
         self.assertEqual(
             call["config"]["response_json_schema"],
@@ -81,6 +83,44 @@ class AIServiceTests(unittest.TestCase):
         self.assertIn("OLED display panel", call["contents"])
         self.assertIn('"quantity_in_stock": 3', call["contents"])
         self.assertIn("Screen is flickering", call["contents"])
+        self.assertNotIn("estimated_labor_charge", result.model_dump())
+
+    def test_transient_timeout_retries_with_same_device_context(self) -> None:
+        models = Mock()
+        models.generate_content.side_effect = [
+            genai_errors.APIError(504, {"message": "timeout"}),
+            SimpleNamespace(text=json.dumps(valid_diagnosis_payload())),
+        ]
+        with (
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key", "GEMINI_TIMEOUT_SECONDS": "12", "GEMINI_MAX_ATTEMPTS": "2"}),
+            patch("services.ai_service.time.sleep") as sleep,
+        ):
+            result = AIService(FakeInventoryDAO(), SimpleNamespace(models=models)).diagnose(
+                "Galaxy A14", "Smartphone", "Screen flickers after a drop",
+                [DiagnosisTurn(symptom="Screen flickers", assessment="Possible display damage")],
+            )
+        self.assertEqual(result.suggested_fault, "Screen damage")
+        self.assertEqual(models.generate_content.call_count, 2)
+        self.assertEqual(models.generate_content.call_args_list[0].kwargs["contents"], models.generate_content.call_args_list[1].kwargs["contents"])
+        self.assertIn("Possible display damage", models.generate_content.call_args.kwargs["contents"])
+        self.assertEqual(models.generate_content.call_args.kwargs["config"]["http_options"]["timeout"], 12000)
+        sleep.assert_called_once_with(1)
+
+    def test_invalid_request_or_key_is_not_retried(self) -> None:
+        for code in (400, 401, 403, 404):
+            with self.subTest(code=code):
+                models = Mock()
+                models.generate_content.side_effect = genai_errors.APIError(code, {"message": "rejected"})
+                with (
+                    patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}),
+                    patch("services.ai_service.time.sleep") as sleep,
+                    self.assertRaises(AIDiagnosisError),
+                ):
+                    AIService(FakeInventoryDAO(), SimpleNamespace(models=models)).diagnose(
+                        "Galaxy A14", "Smartphone", "Screen flickers"
+                    )
+                self.assertEqual(models.generate_content.call_count, 1)
+                sleep.assert_not_called()
 
     def test_missing_api_key_raises_clear_configuration_error(self) -> None:
         with (
@@ -102,9 +142,10 @@ class AIServiceTests(unittest.TestCase):
         ):
             service = AIService(FakeInventoryDAO())
             with self.assertRaisesRegex(
-                AIDiagnosisError, "Gemini diagnosis request failed"
+                AIDiagnosisError, "Gemini is temporarily unavailable after retrying"
             ):
                 service.diagnose("Pixel 8", "Phone", "Screen is flickering")
+        self.assertEqual(models.generate_content.call_count, 2)
 
     def test_empty_api_key_becomes_service_unavailable_http_error(self) -> None:
         with (

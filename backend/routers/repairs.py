@@ -19,6 +19,7 @@ from backend.schemas import (
     RepairOrderCreate,
     RepairOrderListResponse,
     RepairOrderResponse,
+    RepairOrderStatusUpdate,
 )
 
 router = APIRouter(tags=["repairs"])
@@ -120,6 +121,18 @@ def create_repair_order(
             device_id=payload.device_id,
             assigned_technician=payload.assigned_technician,
         )
+    except ValueError as error:
+        raise _service_error(error) from error
+
+
+@router.patch("/repair-orders/{order_id}/status", response_model=RepairOrderResponse)
+def update_repair_order_status(
+    order_id: Annotated[str, Path(min_length=1, pattern=r"^\S(?:.*\S)?$")],
+    payload: RepairOrderStatusUpdate,
+    shop_service: ShopServiceDependency,
+) -> RepairOrderResponse:
+    try:
+        return shop_service.update_repair_order_status(order_id, payload.status)
     except ValueError as error:
         raise _service_error(error) from error
 

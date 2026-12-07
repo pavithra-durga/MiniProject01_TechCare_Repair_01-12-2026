@@ -10,11 +10,14 @@ import {
   Panel,
   StatusBadge,
 } from "../components/Ui.jsx";
+import Drawer from "../components/Drawer.jsx";
+import DeviceThumbnail, { partCategory } from "../components/DeviceThumbnail.jsx";
+import ContextStrip from "../components/ContextStrip.jsx";
 import { formatCurrency, shortId } from "../utils/format.js";
 
 const emptyItemForm = { product_name: "", price: "", quantity: "0" };
 
-export default function InventoryPage({ onNotice, recentOrders }) {
+export default function InventoryPage({ onNotice, recentOrders, searchTerm }) {
   const [items, setItems] = useState([]);
   const [itemForm, setItemForm] = useState(emptyItemForm);
   const [productId, setProductId] = useState("");
@@ -25,6 +28,19 @@ export default function InventoryPage({ onNotice, recentOrders }) {
   const [savingItem, setSavingItem] = useState(false);
   const [recordingUsage, setRecordingUsage] = useState(false);
   const [error, setError] = useState("");
+  const [drawer, setDrawer] = useState("");
+  const [focusItem, setFocusItem] = useState(null);
+  const [stockFilter, setStockFilter] = useState("All stock");
+  const [category, setCategory] = useState("All categories");
+  const [sort, setSort] = useState("Name");
+  const [view, setView] = useState("Table");
+  const [adjusting,setAdjusting] = useState(false);
+  const stock = q => q === 0 ? "Out of stock" : q < 5 ? "Low stock" : "In stock";
+  const visible = items.filter(i => (stockFilter === "All stock" || stock(i.quantity) === stockFilter)
+    && (category === "All categories" || partCategory(i.product_name) === category)
+    && [i.product_name,i.product_id,partCategory(i.product_name)].join(" ").toLowerCase().includes((searchTerm||"").toLowerCase()))
+    .sort((a,b) => sort === "Name" ? a.product_name.localeCompare(b.product_name) : sort === "Unit price" ? b.price-a.price : a.quantity-b.quantity);
+  function inspect(item) { setFocusItem(item); setDrawer("Item details"); }
   const availableItems = items.filter((item) => item.quantity > 0);
   const selectedItem = items.find((item) => item.product_id === productId);
 
@@ -66,6 +82,7 @@ export default function InventoryPage({ onNotice, recentOrders }) {
       setItems((current) => [item, ...current]);
       setProductId(item.product_id);
       setItemForm(emptyItemForm);
+      setDrawer("");
       const refreshError = await loadInventory();
       onNotice(
         refreshError
@@ -132,10 +149,13 @@ export default function InventoryPage({ onNotice, recentOrders }) {
         }
       />
 
+      <ContextStrip image="electronics-tools.webp" alt="Electronics repair tools on a workbench" title="Parts at the bench" description="Check stock and unit prices before assigning components to a repair." />
       {error && <ErrorState message={error} onRetry={loadInventory} />}
 
-      <div className="content-grid form-grid">
-        <Panel title="Add an inventory item" subtitle="Create a part or product record.">
+      <div className="command-strip"><div className="inline-stats"><strong>{items.length}</strong> items <strong>{items.filter(i=>i.quantity===0).length}</strong> out of stock <strong>{items.filter(i=>i.quantity>0 && i.quantity<5).length}</strong> low stock</div>
+        <button className="button button-secondary" onClick={()=>setDrawer("Record usage")}>Record usage</button><button className="button button-primary" onClick={()=>setDrawer("Add part")}>+ Add part</button></div>
+      {drawer && <Drawer title={drawer} onClose={()=>setDrawer("")}>
+      {drawer==="Add part" && (<Panel title="Add an inventory item" subtitle="Create a part or product record.">
           <form className="form-stack" onSubmit={handleAddItem}>
             <Field label="Product name">
               <input
@@ -181,9 +201,8 @@ export default function InventoryPage({ onNotice, recentOrders }) {
               {savingItem ? "Adding item…" : "Add item"}
             </button>
           </form>
-        </Panel>
-
-        <Panel
+        </Panel>)}
+      {drawer==="Record usage" && (<Panel
           title="Record a part used"
           subtitle="Deduct stock and attach a part to a repair order."
         >
@@ -260,9 +279,14 @@ export default function InventoryPage({ onNotice, recentOrders }) {
               )}
             </form>
           )}
-        </Panel>
-      </div>
-
+        </Panel>)}
+      {drawer==="Item details" && focusItem && <form className="form-stack" onSubmit={async e=>{e.preventDefault();const next=Number(new FormData(e.currentTarget).get("quantity"));setAdjusting(true);
+        try {await api.adjustStock(focusItem.product_id,focusItem.quantity,next);setDrawer("");await loadInventory();onNotice("Stock adjusted.");}
+        catch(err){onNotice(err.message,"error");} finally{setAdjusting(false);}}}>
+        <DeviceThumbnail kind="parts" name={focusItem.product_name}/><h3>{focusItem.product_name}</h3><p>{focusItem.product_id} · {formatCurrency(focusItem.price)} per unit</p>
+        <Field label="Available quantity"><input className="form-input" name="quantity" type="number" min="0" step="1" required defaultValue={focusItem.quantity}/></Field>
+        <button className="button button-primary" disabled={adjusting}>Save quantity</button></form>}</Drawer>}
+      <div className="filters">{[[category,setCategory,["All categories",...new Set(items.map(i=>partCategory(i.product_name)))]],[stockFilter,setStockFilter,["All stock","In stock","Low stock","Out of stock"]],[sort,setSort,["Name","Quantity","Unit price"]],[view,setView,["Table","Grid"]]].map(([v,set,opts],i)=><select key={i} aria-label={["Category filter","Stock filter","Sort inventory","Inventory layout"][i]} value={v} onChange={e=>set(e.target.value)}>{opts.map(o=><option key={o}>{o}</option>)}</select>)}</div>
       <Panel
         title="Stock on hand"
         subtitle={loading ? "Loading inventory…" : `${items.length} stocked items`}
@@ -271,9 +295,20 @@ export default function InventoryPage({ onNotice, recentOrders }) {
         {loading ? (
           <LoadingState label="Loading inventory…" />
         ) : (
-          <DataTable
+          view==="Grid" && visible.length ? <div className="parts-grid">{visible.map(i=><button key={i.product_id} onClick={()=>inspect(i)}><DeviceThumbnail kind="parts" name={i.product_name}/><strong>{i.product_name}</strong><span>{formatCurrency(i.price)} · {i.quantity} available</span></button>)}</div> : <DataTable
+            searchTerm={searchTerm}
             columns={[
-              { key: "product_name", label: "Item" },
+              {
+                key: "product_name",
+                label: "Item",
+                render: (row) => (
+                  <span className="device-cell">
+                    <DeviceThumbnail kind="parts" name={row.product_name} />
+                    <button className="row-link" onClick={()=>inspect(row)}>{row.product_name}</button>
+                  </span>
+                ),
+              },
+              {key:"category",label:"Category",render:r=>partCategory(r.product_name)},
               {
                 key: "product_id",
                 label: "Product ID",
@@ -301,11 +336,11 @@ export default function InventoryPage({ onNotice, recentOrders }) {
                 key: "stock_status",
                 label: "Stock status",
                 render: (row) => (
-                  <StatusBadge value={row.quantity < 5 ? "low stock" : "in stock"} />
+                  <StatusBadge value={stock(row.quantity)} />
                 ),
               },
             ]}
-            rows={items}
+            rows={visible}
             rowKey={(row) => row.product_id}
             emptyTitle="No inventory items"
             emptyMessage="New stock records will appear here."

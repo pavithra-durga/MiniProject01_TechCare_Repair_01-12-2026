@@ -1,0 +1,442 @@
+{
+  "synthetic_academic_data": true,
+  "test_rows": 750,
+  "targets": {
+    "repair_cost_inr": {
+      "test": {
+        "mae": 359.9953799503063,
+        "rmse": 570.4861794945128,
+        "r2": 0.9473031712537655,
+        "median_absolute_error": 222.31278400489214
+      },
+      "validation": {
+        "mae": 364.0387406127717,
+        "rmse": 622.8641481202325,
+        "r2": 0.945429803860416,
+        "median_absolute_error": 206.13834194981996,
+        "mae_gap": 20.134369348262624
+      },
+      "test_minus_validation": {
+        "mae": -4.043360662465375,
+        "rmse": -52.37796862571963,
+        "r2": 0.0018733673933495343,
+        "median_absolute_error": 16.174442055072177
+      },
+      "training_median": 2140.0,
+      "test_median_baseline": {
+        "mae": 1690.4266666666667,
+        "rmse": 2556.324601193414,
+        "r2": -0.05809880554292168,
+        "median_absolute_error": 1230.0
+      },
+      "prediction_seconds_batch": 0.017690599983325228,
+      "range": [
+        275.33373886727406,
+        15151.217225712804
+      ],
+      "nonpositive_count": 0,
+      "nonfinite_count": 0,
+      "subgroups": {
+        "device_type": {
+          "Laptop": {
+            "count": 172,
+            "mae": 419.00935145230795,
+            "mean_residual": 6.595526918643867
+          },
+          "Smartphone": {
+            "count": 437,
+            "mae": 340.31378763460214,
+            "mean_residual": -68.10829584087266
+          },
+          "Smartwatch": {
+            "count": 51,
+            "mae": 185.67817952366292,
+            "mean_residual": -25.53623948576932
+          },
+          "Tablet": {
+            "count": 90,
+            "mae": 441.55793512116463,
+            "mean_residual": 189.12147200329997
+          }
+        },
+        "damage_severity": {
+          "Minor": {
+            "count": 202,
+            "mae": 306.6138519501334,
+            "mean_residual": -77.4491696177102
+          },
+          "Moderate": {
+            "count": 411,
+            "mae": 365.7114996630359,
+            "mean_residual": -11.675857806107148
+          },
+          "Severe": {
+            "count": 137,
+            "mae": 421.55555114813876,
+            "mean_residual": 54.98685719091717
+          }
+        },
+        "issue_type": {
+          "Battery failure": {
+            "count": 146,
+            "mae": 240.73025201033195,
+            "mean_residual": -27.668775688496027
+          },
+          "Charging port failure": {
+            "count": 98,
+            "mae": 206.67100582229585,
+            "mean_residual": -46.42214267734678
+          },
+          "Keyboard failure": {
+            "count": 34,
+            "mae": 469.56287396239543,
+            "mean_residual": 38.42301399864265
+          },
+          "Motherboard failure": {
+            "count": 36,
+            "mae": 1104.7726571869068,
+            "mean_residual": -111.477371514463
+          },
+          "Overheating": {
+            "count": 78,
+            "mae": 150.04083504866614,
+            "mean_residual": -22.831050715146752
+          },
+          "Screen damage": {
+            "count": 245,
+            "mae": 503.8424182259828,
+            "mean_residual": 18.479594352753317
+          },
+          "Software issues": {
+            "count": 100,
+            "mae": 119.46017013159235,
+            "mean_residual": -49.59746189668102
+          },
+          "Storage failure": {
+            "count": 13,
+            "mae": 905.2778163742466,
+            "mean_residual": 46.043944196950946
+          }
+        },
+        "spare_part_availability": {
+          "In stock": {
+            "count": 376,
+            "mae": 403.99622469867546,
+            "mean_residual": -5.356487334324516
+          },
+          "Local supplier": {
+            "count": 147,
+            "mae": 419.20399752553317,
+            "mean_residual": -11.591012265462775
+          },
+          "Not needed": {
+            "count": 178,
+            "mae": 132.8606862188494,
+            "mean_residual": -37.86836036769409
+          },
+          "Special order": {
+            "count": 49,
+            "mae": 669.8319325065139,
+            "mean_residual": -50.037228566392905
+          }
+        }
+      },
+      "examples": [
+        {
+          "repair_id": "TC-00791",
+          "device_age_months": 22,
+          "battery_health": 56,
+          "previous_repairs": 0,
+          "technician_experience_years": 9,
+          "device_type": "Smartphone",
+          "brand": "Samsung",
+          "device_model": "Galaxy A14 5G",
+          "warranty_status": "Expired",
+          "issue_type": "Battery failure",
+          "damage_severity": "Severe",
+          "water_damage": false,
+          "spare_part_required": "Battery",
+          "spare_part_availability": "In stock",
+          "repair_complexity": "Low",
+          "actual": 1430,
+          "prediction": 1720.7826766804128
+        },
+        {
+          "repair_id": "TC-02373",
+          "device_age_months": 10,
+          "battery_health": 85,
+          "previous_repairs": 0,
+          "technician_experience_years": 3,
+          "device_type": "Tablet",
+          "brand": "Samsung",
+          "device_model": "Galaxy Tab A8",
+          "warranty_status": "Within term",
+          "issue_type": "Motherboard failure",
+          "damage_severity": "Moderate",
+          "water_damage": false,
+          "spare_part_required": "System board",
+          "spare_part_availability": "In stock",
+          "repair_complexity": "High",
+          "actual": 7870,
+          "prediction": 8759.243381866805
+        },
+        {
+          "repair_id": "TC-03434",
+          "device_age_months": 21,
+          "battery_health": 86,
+          "previous_repairs": 0,
+          "technician_experience_years": 10,
+          "device_type": "Laptop",
+          "brand": "Lenovo",
+          "device_model": "IdeaPad Slim 3",
+          "warranty_status": "Expired",
+          "issue_type": "Motherboard failure",
+          "damage_severity": "Severe",
+          "water_damage": false,
+          "spare_part_required": "System board",
+          "spare_part_availability": "Special order",
+          "repair_complexity": "High",
+          "actual": 12470,
+          "prediction": 13189.03030777521
+        },
+        {
+          "repair_id": "TC-01958",
+          "device_age_months": 23,
+          "battery_health": 97,
+          "previous_repairs": 0,
+          "technician_experience_years": 5,
+          "device_type": "Smartwatch",
+          "brand": "Samsung",
+          "device_model": "Galaxy Watch4",
+          "warranty_status": "Expired",
+          "issue_type": "Screen damage",
+          "damage_severity": "Severe",
+          "water_damage": true,
+          "spare_part_required": "Display assembly",
+          "spare_part_availability": "Special order",
+          "repair_complexity": "High",
+          "actual": 2600,
+          "prediction": 2809.768561531929
+        }
+      ]
+    },
+    "repair_duration_hours": {
+      "test": {
+        "mae": 3.3078316605018627,
+        "rmse": 6.6635367444722995,
+        "r2": 0.8747083697630775,
+        "median_absolute_error": 1.5879758773260853
+      },
+      "validation": {
+        "mae": 2.7690716107054327,
+        "rmse": 5.308181984247,
+        "r2": 0.8927983310770451,
+        "median_absolute_error": 1.608181844054706,
+        "mae_gap": -0.17734501701350291
+      },
+      "test_minus_validation": {
+        "mae": 0.53876004979643,
+        "rmse": 1.3553547602252998,
+        "r2": -0.018089961313967562,
+        "median_absolute_error": -0.02020596672862074
+      },
+      "training_median": 4.69,
+      "test_median_baseline": {
+        "mae": 8.562333333333333,
+        "rmse": 20.016606089278305,
+        "r2": -0.13055931272914711,
+        "median_absolute_error": 2.1100000000000003
+      },
+      "prediction_seconds_batch": 0.03509610000764951,
+      "range": [
+        -1.1111369743446364,
+        89.34141620285229
+      ],
+      "nonpositive_count": 1,
+      "nonfinite_count": 0,
+      "subgroups": {
+        "device_type": {
+          "Laptop": {
+            "count": 172,
+            "mae": 3.0373821601589053,
+            "mean_residual": -0.7009811227501531
+          },
+          "Smartphone": {
+            "count": 437,
+            "mae": 3.262927828135525,
+            "mean_residual": 0.2123647007104854
+          },
+          "Smartwatch": {
+            "count": 51,
+            "mae": 4.697670079023111,
+            "mean_residual": 1.0983172906864844
+          },
+          "Tablet": {
+            "count": 90,
+            "mae": 3.2551486544851356,
+            "mean_residual": 0.19102556242811247
+          }
+        },
+        "damage_severity": {
+          "Minor": {
+            "count": 202,
+            "mae": 3.1663004992925203,
+            "mean_residual": 0.4409531356686731
+          },
+          "Moderate": {
+            "count": 411,
+            "mae": 3.2438847285862065,
+            "mean_residual": 0.15368654433084378
+          },
+          "Severe": {
+            "count": 137,
+            "mae": 3.7083534384699055,
+            "mean_residual": -0.7795372232412563
+          }
+        },
+        "issue_type": {
+          "Battery failure": {
+            "count": 146,
+            "mae": 2.93332145448772,
+            "mean_residual": -0.8127206453245508
+          },
+          "Charging port failure": {
+            "count": 98,
+            "mae": 3.2453264920523344,
+            "mean_residual": 0.5470494021484048
+          },
+          "Keyboard failure": {
+            "count": 34,
+            "mae": 2.3922360393710584,
+            "mean_residual": 0.14918200102355814
+          },
+          "Motherboard failure": {
+            "count": 36,
+            "mae": 6.721134349083098,
+            "mean_residual": -0.25003206202855566
+          },
+          "Overheating": {
+            "count": 78,
+            "mae": 1.4310856903097218,
+            "mean_residual": 0.10999773109806235
+          },
+          "Screen damage": {
+            "count": 245,
+            "mae": 4.498818449139915,
+            "mean_residual": 0.4095533749754761
+          },
+          "Software issues": {
+            "count": 100,
+            "mae": 1.4570636191791178,
+            "mean_residual": 0.2789150677904112
+          },
+          "Storage failure": {
+            "count": 13,
+            "mae": 3.97910685331572,
+            "mean_residual": -1.7227280098167101
+          }
+        },
+        "spare_part_availability": {
+          "In stock": {
+            "count": 376,
+            "mae": 1.5710545819917037,
+            "mean_residual": -0.2947477567696105
+          },
+          "Local supplier": {
+            "count": 147,
+            "mae": 4.28686336838509,
+            "mean_residual": 0.43150151983581364
+          },
+          "Not needed": {
+            "count": 178,
+            "mae": 1.44568003237118,
+            "mean_residual": 0.2048951112623033
+          },
+          "Special order": {
+            "count": 49,
+            "mae": 20.462393094547718,
+            "mean_residual": 1.1502899360370527
+          }
+        }
+      },
+      "examples": [
+        {
+          "repair_id": "TC-00791",
+          "device_age_months": 22,
+          "battery_health": 56,
+          "previous_repairs": 0,
+          "technician_experience_years": 9,
+          "device_type": "Smartphone",
+          "brand": "Samsung",
+          "device_model": "Galaxy A14 5G",
+          "warranty_status": "Expired",
+          "issue_type": "Battery failure",
+          "damage_severity": "Severe",
+          "water_damage": false,
+          "spare_part_required": "Battery",
+          "spare_part_availability": "In stock",
+          "repair_complexity": "Low",
+          "actual": 2.81,
+          "prediction": 3.744246524432461
+        },
+        {
+          "repair_id": "TC-02373",
+          "device_age_months": 10,
+          "battery_health": 85,
+          "previous_repairs": 0,
+          "technician_experience_years": 3,
+          "device_type": "Tablet",
+          "brand": "Samsung",
+          "device_model": "Galaxy Tab A8",
+          "warranty_status": "Within term",
+          "issue_type": "Motherboard failure",
+          "damage_severity": "Moderate",
+          "water_damage": false,
+          "spare_part_required": "System board",
+          "spare_part_availability": "In stock",
+          "repair_complexity": "High",
+          "actual": 7.73,
+          "prediction": 8.20257407004504
+        },
+        {
+          "repair_id": "TC-03434",
+          "device_age_months": 21,
+          "battery_health": 86,
+          "previous_repairs": 0,
+          "technician_experience_years": 10,
+          "device_type": "Laptop",
+          "brand": "Lenovo",
+          "device_model": "IdeaPad Slim 3",
+          "warranty_status": "Expired",
+          "issue_type": "Motherboard failure",
+          "damage_severity": "Severe",
+          "water_damage": false,
+          "spare_part_required": "System board",
+          "spare_part_availability": "Special order",
+          "repair_complexity": "High",
+          "actual": 70.51,
+          "prediction": 89.34141620285229
+        },
+        {
+          "repair_id": "TC-01958",
+          "device_age_months": 23,
+          "battery_health": 97,
+          "previous_repairs": 0,
+          "technician_experience_years": 5,
+          "device_type": "Smartwatch",
+          "brand": "Samsung",
+          "device_model": "Galaxy Watch4",
+          "warranty_status": "Expired",
+          "issue_type": "Screen damage",
+          "damage_severity": "Severe",
+          "water_damage": true,
+          "spare_part_required": "Display assembly",
+          "spare_part_availability": "Special order",
+          "repair_complexity": "High",
+          "actual": 44.41,
+          "prediction": 73.49365413308276
+        }
+      ]
+    }
+  }
+}

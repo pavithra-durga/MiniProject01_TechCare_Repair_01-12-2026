@@ -59,6 +59,18 @@ class RepairOrderDAO:
         )
         return response.data[0] if response.data else None
 
+    def transition_status(
+        self, order_id: str, previous_status: str, next_status: str
+    ) -> dict[str, Any] | None:
+        response = (
+            self.client.table("repair_orders")
+            .update({"repair_status": next_status})
+            .eq("order_id", order_id)
+            .eq("repair_status", previous_status)
+            .execute()
+        )
+        return response.data[0] if response.data else None
+
     def add_part_used(
         self,
         order_id: str,

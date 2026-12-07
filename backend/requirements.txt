@@ -1,9 +1,10 @@
-fastapi
-uvicorn
-pydantic
-email-validator
-google-genai
-supabase
-python-dotenv
-postgrest
-httpx
+fastapi==0.165.2
+uvicorn==0.55.0
+pydantic==2.14.4
+email-validator==2.4.0
+google-genai==3.7.0
+supabase==2.34.1
+python-dotenv==1.2.4
+postgrest==2.34.1
+httpx==0.28.1
+-r ../machine_learning/requirements-serving.txt

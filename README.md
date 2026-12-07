@@ -199,6 +199,7 @@ Then set the server-side environment variables in `.env`:
 ```dotenv
 SUPABASE_URL=https://your-project.supabase.co
 SUPABASE_KEY=replace-with-your-supabase-api-key
+SUPABASE_ANON_KEY=sb_publishable_REPLACE_ME
 GEMINI_API_KEY=your_gemini_api_key_here
 ```
 
@@ -206,9 +207,21 @@ Keep `.env` private and do not commit real credentials. The Supabase key is
 server-side configuration; never put it in a `VITE_` variable or frontend file.
 The AI diagnosis endpoint also requires a Gemini API key in `GEMINI_API_KEY`.
 The checked-in root `.gitignore` ignores `.env` and `.env.*` while allowing the
-example templates. The frontend environment file should contain only
-browser-safe settings such as `VITE_API_BASE_URL`; its example points to
-`http://localhost:8000`.
+example templates. Copy `frontend/.env.example` to `frontend/.env.local` if
+needed. Set `VITE_SUPABASE_URL` to the same project URL as `SUPABASE_URL` and
+use that project's publishable or legacy anon key for both `SUPABASE_ANON_KEY`
+and `VITE_SUPABASE_ANON_KEY`.
+
+In Supabase Dashboard → Authentication → Sign In / Providers → Email, enable
+the email provider, new user signups, and email confirmation. Under
+Authentication → URL Configuration, allow these development redirect URLs:
+
+- `http://127.0.0.1:5179/?auth=login` for signup confirmation and resends.
+- `http://127.0.0.1:5179/?auth=update-password` for password recovery.
+
+Registration creates an Auth account. A project administrator grants workspace
+access by setting `app_metadata.techcare_role` to `owner` or `staff` for the
+approved user. Both roles pass the existing API access check.
 
 ### 4. Prepare the database
 
@@ -263,9 +276,9 @@ npm install
 npm run dev
 ```
 
-The app runs at `http://localhost:5173` and calls FastAPI at
-`http://localhost:8000` by default. Change `VITE_API_BASE_URL` in
-`frontend/.env` only when the API uses a different URL.
+The development app runs at `http://127.0.0.1:5179`. The frontend environment
+example points `VITE_API_BASE_URL` to `http://127.0.0.1:8000`. Adjust it in
+`frontend/.env.local` when the API uses a different URL.
 
 ## Seed Sample Data
 

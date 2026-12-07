@@ -160,6 +160,30 @@ class ShopService:
             "low_stock_alert": remaining_stock < 5,
         }
 
+    def update_repair_order_status(self, order_id: str, next_status: str) -> dict[str, Any]:
+        order = self.repair_order_dao.get_by_id(order_id)
+        if order is None:
+            raise ValueError(f"Repair order not found: {order_id}")
+        previous_status = order["repair_status"]
+        allowed = {
+            "pending": {"in_progress", "cancelled"},
+            "in_progress": {"repaired", "cancelled"},
+            "repaired": {"in_progress", "cancelled"},
+        }
+        if next_status == previous_status:
+            updated_order = order
+        elif next_status in allowed.get(previous_status, set()):
+            updated_order = self.repair_order_dao.transition_status(
+                order_id, previous_status, next_status
+            )
+            if updated_order is None:
+                raise ValueError("Repair order status changed. Refresh and try again.")
+        else:
+            raise ValueError(f"Cannot move a {previous_status} repair order to {next_status}.")
+        if self.device_dao.update_status(order["device_id"], next_status) is None:
+            raise RuntimeError(f"Could not update status for device: {order['device_id']}")
+        return updated_order
+
     def complete_repair_order(self, order_id: str) -> dict[str, Any]:
         order = self.repair_order_dao.get_by_id(order_id)
         if order is None:

@@ -12,8 +12,18 @@ from dao.repair_order_dao import RepairOrderDAO
 from services.ai_service import AIConfigurationError, AIService
 from services.billing_service import BillingService
 from services.inventory_service import InventoryService
+from services.ml_service import MLPredictionService
 from services.report_service import ReportService
 from services.shop_service import ShopService
+
+
+def get_ml_service(request: Request) -> MLPredictionService:
+    service = request.app.state.ml_service
+    service.require_ready()
+    return service
+
+
+MLServiceDependency = Annotated[MLPredictionService, Depends(get_ml_service)]
 
 
 def get_supabase_client(request: Request) -> Client:

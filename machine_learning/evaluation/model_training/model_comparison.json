@@ -1,0 +1,203 @@
+{
+  "synthetic_academic_data": true,
+  "sklearn_version": "1.9.1",
+  "random_state": 42,
+  "inputs": [
+    "device_age_months",
+    "battery_health",
+    "previous_repairs",
+    "technician_experience_years",
+    "device_type",
+    "brand",
+    "device_model",
+    "warranty_status",
+    "issue_type",
+    "damage_severity",
+    "water_damage",
+    "spare_part_required",
+    "spare_part_availability",
+    "repair_complexity"
+  ],
+  "training_rows": 3500,
+  "validation_rows": 750,
+  "targets": {
+    "repair_cost_inr": {
+      "selected": "forest",
+      "comparison": [
+        {
+          "model": "median",
+          "training": {
+            "mae": 1743.9542857142858,
+            "rmse": 2723.0531394006985,
+            "r2": -0.07366147981860838
+          },
+          "validation": {
+            "mae": 1755.7066666666667,
+            "rmse": 2741.2299429270797,
+            "r2": -0.05696299198153976
+          },
+          "mae_gap": 11.752380952380918,
+          "fit_seconds": 0.10204860000521876,
+          "validation_predict_seconds": 0.018903000018326566
+        },
+        {
+          "model": "linear",
+          "training": {
+            "mae": 559.4016454707385,
+            "rmse": 887.6328913960798,
+            "r2": 0.8859167427573218
+          },
+          "validation": {
+            "mae": 542.9441256864654,
+            "rmse": 893.0339362736023,
+            "r2": 0.8878227541675672
+          },
+          "mae_gap": -16.457519784273018,
+          "fit_seconds": 0.06728760001715273,
+          "validation_predict_seconds": 0.016963900008704513,
+          "pipeline": "machine_learning/models/repair_cost_inr_linear.joblib"
+        },
+        {
+          "model": "tree",
+          "training": {
+            "mae": 260.27814058956915,
+            "rmse": 452.03169005007135,
+            "r2": 0.9704135469042007
+          },
+          "validation": {
+            "mae": 400.4238835978836,
+            "rmse": 705.539403099996,
+            "r2": 0.9299817271189242
+          },
+          "mae_gap": 140.14574300831447,
+          "fit_seconds": 0.06153979999362491,
+          "validation_predict_seconds": 0.015423299977555871,
+          "pipeline": "machine_learning/models/repair_cost_inr_tree.joblib"
+        },
+        {
+          "model": "forest",
+          "training": {
+            "mae": 183.49246406601335,
+            "rmse": 325.17189932863903,
+            "r2": 0.9846897897611705
+          },
+          "validation": {
+            "mae": 353.6799021478521,
+            "rmse": 638.5737776682641,
+            "r2": 0.9426423950051246
+          },
+          "mae_gap": 170.18743808183874,
+          "fit_seconds": 0.7592435000115074,
+          "validation_predict_seconds": 0.28397300001233816,
+          "pipeline": "machine_learning/models/repair_cost_inr_forest.joblib"
+        },
+        {
+          "model": "boosting",
+          "training": {
+            "mae": 343.90437126450905,
+            "rmse": 551.4234321926181,
+            "r2": 0.9559723431299909
+          },
+          "validation": {
+            "mae": 364.0387406127717,
+            "rmse": 622.8641481202325,
+            "r2": 0.945429803860416
+          },
+          "mae_gap": 20.134369348262624,
+          "fit_seconds": 1.0353194999916013,
+          "validation_predict_seconds": 0.03226530001848005,
+          "pipeline": "machine_learning/models/repair_cost_inr_boosting.joblib"
+        }
+      ]
+    },
+    "repair_duration_hours": {
+      "selected": "boosting",
+      "comparison": [
+        {
+          "model": "median",
+          "training": {
+            "mae": 8.886908571428572,
+            "rmse": 20.30882437478138,
+            "r2": -0.14247616806206675
+          },
+          "validation": {
+            "mae": 7.754746666666668,
+            "rmse": 17.260175549512816,
+            "r2": -0.1334447526259741
+          },
+          "mae_gap": -1.1321619047619045,
+          "fit_seconds": 0.06574769999133423,
+          "validation_predict_seconds": 0.02384189999429509
+        },
+        {
+          "model": "linear",
+          "training": {
+            "mae": 3.2899304027624607,
+            "rmse": 6.391531415770156,
+            "r2": 0.886841433428549
+          },
+          "validation": {
+            "mae": 2.8372937657373627,
+            "rmse": 5.365581785113768,
+            "r2": 0.8904673544881245
+          },
+          "mae_gap": -0.45263663702509804,
+          "fit_seconds": 0.09162359999027103,
+          "validation_predict_seconds": 0.027169199980562553,
+          "pipeline": "machine_learning/models/repair_duration_hours_linear.joblib"
+        },
+        {
+          "model": "tree",
+          "training": {
+            "mae": 2.367569156462585,
+            "rmse": 4.87735380429582,
+            "r2": 0.9341059649315124
+          },
+          "validation": {
+            "mae": 3.3358697195767193,
+            "rmse": 6.392161208952708,
+            "r2": 0.8445447556660546
+          },
+          "mae_gap": 0.9683005631141341,
+          "fit_seconds": 0.10488609998719767,
+          "validation_predict_seconds": 0.02633110000169836,
+          "pipeline": "machine_learning/models/repair_duration_hours_tree.joblib"
+        },
+        {
+          "model": "forest",
+          "training": {
+            "mae": 1.6644976072318953,
+            "rmse": 3.3619615624086623,
+            "r2": 0.9686914417307962
+          },
+          "validation": {
+            "mae": 2.8425851089377296,
+            "rmse": 5.461559645165927,
+            "r2": 0.8865137355209806
+          },
+          "mae_gap": 1.1780875017058343,
+          "fit_seconds": 0.7341808000055607,
+          "validation_predict_seconds": 0.07842460001120344,
+          "pipeline": "machine_learning/models/repair_duration_hours_forest.joblib"
+        },
+        {
+          "model": "boosting",
+          "training": {
+            "mae": 2.9464166277189356,
+            "rmse": 5.405136610166061,
+            "r2": 0.9190734676987329
+          },
+          "validation": {
+            "mae": 2.7690716107054327,
+            "rmse": 5.308181984247,
+            "r2": 0.8927983310770451
+          },
+          "mae_gap": -0.17734501701350291,
+          "fit_seconds": 0.8802653000166174,
+          "validation_predict_seconds": 0.03447210000013001,
+          "pipeline": "machine_learning/models/repair_duration_hours_boosting.joblib"
+        }
+      ]
+    }
+  }
+}

@@ -2,7 +2,7 @@ import logging
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator, Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -11,7 +11,10 @@ from postgrest.exceptions import APIError
 from pydantic import BaseModel
 
 from backend.config import CORS_ORIGINS, create_supabase_client
+from backend.auth import get_current_user
 from backend.routers.ai import router as ai_router
+from backend.routers.ml import router as ml_router
+from services.ml_service import MLError, MLPredictionService
 from backend.routers.operations import router as operations_router
 from backend.routers.repairs import router as repairs_router
 
@@ -25,6 +28,7 @@ class HealthResponse(BaseModel):
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     app.state.supabase = create_supabase_client()
+    app.state.ml_service = MLPredictionService()
     yield
 
 
@@ -32,9 +36,11 @@ app = FastAPI(
     title="TechCare API",
     lifespan=lifespan,
 )
-app.include_router(ai_router)
-app.include_router(repairs_router)
-app.include_router(operations_router)
+auth_required = [Depends(get_current_user)]
+app.include_router(ai_router, dependencies=auth_required)
+app.include_router(ml_router, dependencies=auth_required)
+app.include_router(repairs_router, dependencies=auth_required)
+app.include_router(operations_router, dependencies=auth_required)
 
 app.add_middleware(
     CORSMiddleware,
@@ -43,6 +49,11 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.exception_handler(MLError)
+async def ml_exception_handler(request: Request, exc: MLError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status, content={"error": {"code": exc.code, "message": str(exc)}})
 
 
 @app.exception_handler(RequestValidationError)
