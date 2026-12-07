@@ -211,7 +211,7 @@ export default function AuthPage({
           </span>
         </div>
 
-        <img className="auth-editorial-photo" src="/images/devices/service-centre.jpg" alt="Technician inspecting a device at the service bench" />
+        <img className="auth-editorial-photo" src="/images/devices/techcare-engineer.webp" alt="Electronics engineer inspecting a laptop at the service bench" />
         <div className="auth-showcase-copy"><span className="auth-eyebrow">SERVICE OPERATIONS</span>
           <h1>The service desk.</h1><p>Customer intake, bench diagnostics and repair billing in one workspace.</p>
         </div>

@@ -1,9 +1,15 @@
 from decimal import Decimal
+import logging
+import time
 from typing import Any
 
 from supabase import Client
+from httpx import HTTPError
 
 from dao.report_dao import ReportDAO
+
+
+logger = logging.getLogger(__name__)
 
 
 class ReportService:
@@ -11,13 +17,18 @@ class ReportService:
         self.client = client
         self.report_dao = report_dao
 
+    def _read(self, table: str, columns: str) -> list[dict[str, Any]]:
+        for attempt in range(3):
+            try:
+                return self.client.table(table).select(columns).execute().data
+            except (HTTPError, ConnectionError, TimeoutError, OSError) as error:
+                if attempt == 2:
+                    raise
+                logger.warning("Transient Supabase report read failure for %s (%s)", table, type(error).__name__)
+                time.sleep(0.25 * (2 ** attempt))
+
     def repair_trends_report(self) -> dict[str, Any]:
-        orders = (
-            self.client.table("repair_orders")
-            .select("repair_status, assigned_technician")
-            .execute()
-            .data
-        )
+        orders = self._read("repair_orders", "repair_status, assigned_technician")
 
         status_breakdown: dict[str, int] = {}
         technician_breakdown: dict[str, int] = {}
@@ -34,23 +45,11 @@ class ReportService:
             "repair_status_breakdown": status_breakdown,
             "assigned_technician_breakdown": technician_breakdown,
         }
-        if self.report_dao.log_report("repair_trends") is None:
-            raise RuntimeError("Could not log repair trends report.")
         return report
 
     def inventory_usage_report(self) -> dict[str, Any]:
-        parts = (
-            self.client.table("repair_order_parts")
-            .select("product_id, quantity_used")
-            .execute()
-            .data
-        )
-        inventory = (
-            self.client.table("inventory")
-            .select("product_id, product_name, quantity")
-            .execute()
-            .data
-        )
+        parts = self._read("repair_order_parts", "product_id, quantity_used")
+        inventory = self._read("inventory", "product_id, product_name, quantity")
 
         inventory_by_id = {item["product_id"]: item for item in inventory}
         units_used_by_product: dict[str, int] = {}
@@ -81,17 +80,10 @@ class ReportService:
             "usage_by_product": usage_by_product,
             "low_stock_items": low_stock_items,
         }
-        if self.report_dao.log_report("inventory_usage") is None:
-            raise RuntimeError("Could not log inventory usage report.")
         return report
 
     def revenue_report(self) -> dict[str, Any]:
-        invoices = (
-            self.client.table("invoice")
-            .select("amount, payment_status")
-            .execute()
-            .data
-        )
+        invoices = self._read("invoice", "amount, payment_status")
 
         paid_revenue = Decimal("0")
         unpaid_balance = Decimal("0")
@@ -110,6 +102,4 @@ class ReportService:
             "total_billed": float(total_billed),
             "invoice_count": len(invoices),
         }
-        if self.report_dao.log_report("revenue") is None:
-            raise RuntimeError("Could not log revenue report.")
         return report

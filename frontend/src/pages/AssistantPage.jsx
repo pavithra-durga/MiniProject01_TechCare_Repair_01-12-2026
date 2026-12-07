@@ -42,7 +42,7 @@ export default function AssistantPage({ onEstimate, initialAction }) {
       <header className="tool-title"><h2>Diagnostic consultation</h2>
         <button className="button button-secondary" disabled={busy} onClick={() => { setHistory([]); setSymptom(""); setModel(""); setBrand(""); setType("Smartphone"); setError(""); setShowOffline(false); }}>Reset</button>
       </header>
-      {!history.length && <div className="assistant-intro"><img src="/images/devices/microscope-tech.webp" alt="Technician inspecting electronics under a microscope" /><div><h3>Start with the symptom</h3><p>Include when the problem began and what you have already checked. Follow-up questions use the last three exchanges about this device.</p></div></div>}
+      {!history.length && <div className="assistant-intro"><img src="/images/devices/techcare-diagnostics.webp" alt="Technician diagnosing smartphone electronics under a microscope" /><div><h3>Start with the symptom</h3><p>Include when the problem began and what you have already checked. Follow-up questions use the last three exchanges about this device.</p></div></div>}
       <div aria-live="polite">{history.map(({ model, brand, type, symptom, diagnosis }, index) => <article key={index} className="consult">
         <div className="user-bubble"><strong>{type} · {model}</strong><p>{symptom}</p></div>
         <div className="answer-bubble"><h3>Suspected fault · technician confirmation required</h3><p>{diagnosis.likely_cause}</p>

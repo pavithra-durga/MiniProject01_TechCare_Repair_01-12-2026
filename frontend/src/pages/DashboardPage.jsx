@@ -14,10 +14,13 @@ import { photos } from "../components/WorkshopTools.jsx";
 import { formatCurrency, formatDate, shortId } from "../utils/format.js";
 
 const emptyReportData = {
-  health: null,
   trends: null,
   usage: null,
   revenue: null,
+  recent: [],
+  months: [],
+  counts: null,
+  issues: [],
 };
 
 export default function DashboardPage({ searchTerm, onNavigate }) {
@@ -29,17 +32,60 @@ export default function DashboardPage({ searchTerm, onNavigate }) {
     setLoading(true);
     setError("");
     try {
-      const [health, trends, usage, revenue, jobs, devices, billing] = await Promise.all([
-        api.getHealth(),
-        api.getRepairTrends(),
-        api.getInventoryUsage(),
-        api.getRevenue(), api.listRepairOrders(), api.listDevices(), api.listInvoices(),
+      const names = ["customers", "devices", "orders", "inventory", "invoices", "trends", "usage", "revenue"];
+      const results = await Promise.allSettled([
+        api.listCustomers(), api.listDevices(), api.listRepairOrders(), api.listInventory(),
+        api.listInvoices(), api.getRepairTrends(), api.getInventoryUsage(), api.getRevenue(),
       ]);
-      const names = new Map(devices.devices.map(d=>[d.device_id,d.device_name]));
-      const recent = jobs.orders.map(o=>({...o,device:names.get(o.device_id)||o.device_id})).sort((a,b)=>String(b.end_date||b.start_date||"").localeCompare(String(a.end_date||a.start_date||""))).slice(0,6);
+      const values = Object.fromEntries(results.map((result, index) => [
+        names[index], result.status === "fulfilled" ? result.value : null,
+      ]));
+      const issues = results.flatMap((result, index) => result.status === "rejected"
+        ? [`${names[index]}: ${result.reason.message}`] : []);
+      if (results.every(result => result.status === "rejected")) {
+        throw new Error(issues[0] || "The workshop data is unavailable. Try again shortly.");
+      }
+      const orders = values.orders?.orders || [];
+      const invoices = values.invoices?.invoices || [];
+      const deviceNames = new Map((values.devices?.devices || []).map(d => [d.device_id, d.device_name]));
+      const recent = orders.map(o => ({...o, device: deviceNames.get(o.device_id) || o.device_id}))
+        .sort((a,b) => String(b.end_date || b.start_date || "").localeCompare(String(a.end_date || a.start_date || ""))).slice(0,6);
       const months = {};
-      for(const i of billing.invoices){if(i.issued_at){const m=i.issued_at.slice(0,7);months[m]=(months[m]||0)+i.amount;}}
-      setReports({ health, trends, usage, revenue, recent, months:Object.entries(months).sort().slice(-6) });
+      for (const invoice of invoices) {
+        if (invoice.issued_at) {
+          const month = invoice.issued_at.slice(0,7);
+          months[month] = (months[month] || 0) + Number(invoice.amount);
+        }
+      }
+      const statusCounts = {};
+      const technicianCounts = {};
+      for (const order of orders) {
+        statusCounts[order.repair_status] = (statusCounts[order.repair_status] || 0) + 1;
+        technicianCounts[order.assigned_technician] = (technicianCounts[order.assigned_technician] || 0) + 1;
+      }
+      const trends = values.trends || (values.orders ? {
+        total_orders: orders.length,
+        repair_status_breakdown: statusCounts,
+        assigned_technician_breakdown: technicianCounts,
+      } : null);
+      const revenue = values.revenue || (values.invoices ? {
+        paid_revenue: invoices.filter(i => i.payment_status === "paid").reduce((sum, i) => sum + Number(i.amount), 0),
+        unpaid_balance: invoices.filter(i => i.payment_status === "unpaid").reduce((sum, i) => sum + Number(i.amount), 0),
+        total_billed: invoices.reduce((sum, i) => sum + Number(i.amount), 0),
+        invoice_count: invoices.length,
+      } : null);
+      const usage = values.usage || (values.inventory ? {
+        usage_by_product: null,
+        low_stock_items: values.inventory.items.filter(i => i.quantity < 5),
+      } : null);
+      setReports({ trends, usage, revenue, recent, months: Object.entries(months).sort().slice(-6),
+        counts: {
+          customers: values.customers?.customers.length,
+          devices: values.devices?.devices.length,
+          orders: values.orders?.orders.length,
+          parts: values.inventory?.items.length,
+          invoices: values.invoices?.invoices.length,
+        }, issues });
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -51,14 +97,13 @@ export default function DashboardPage({ searchTerm, onNavigate }) {
     loadReports();
   }, []);
 
-  const metrics = reports.revenue && reports.trends && reports.usage
+  const metrics = reports.counts
     ? [
-        {
-          label: "Repair orders",
-          value: reports.trends.total_orders,
-          note: "All recorded orders",
-          tone: "blue",
-        },
+        ...[["Customers", reports.counts.customers], ["Devices", reports.counts.devices],
+          ["Repair orders", reports.counts.orders], ["Spare parts", reports.counts.parts],
+          ["Invoices", reports.counts.invoices]].filter(([, value]) => value !== undefined)
+          .map(([label, value]) => ({ label, value, note: "Recorded in the workshop", tone: "blue" })),
+        ...(reports.revenue ? [
         {
           label: "Paid revenue",
           value: formatCurrency(reports.revenue.paid_revenue),
@@ -76,7 +121,7 @@ export default function DashboardPage({ searchTerm, onNavigate }) {
           value: formatCurrency(reports.revenue.total_billed),
           note: "Paid and outstanding",
           tone: "violet",
-        },
+        }] : []),
       ]
     : [];
 
@@ -99,7 +144,7 @@ export default function DashboardPage({ searchTerm, onNavigate }) {
       />
 
       <section className="workshop-hero">
-        <img src="/images/devices/service-centre.jpg" alt="Technician repairing electronics at a service-centre workbench" />
+        <img src="/images/devices/techcare-workshop.webp" alt="Technicians repairing electronics at a modern service-centre workbench" />
         <div>
           <p className="hero-caption">TECHCARE SERVICE CENTRE</p>
           <h2>Service desk</h2>
@@ -119,7 +164,14 @@ export default function DashboardPage({ searchTerm, onNavigate }) {
       {loading && <LoadingState label="Connecting to the TechCare API…" />}
       {error && <ErrorState message={error} onRetry={loadReports} />}
 
-      {!loading && !error && reports.trends && (
+      {!loading && reports.issues.length > 0 && !error && (
+        <div className="dashboard-notice" role="status">
+          Some live sections could not be refreshed. Available records are shown below.
+          <button className="button button-secondary" onClick={loadReports} type="button">Retry sections</button>
+        </div>
+      )}
+
+      {!loading && !error && reports.counts && (
         <>
 
 
@@ -141,6 +193,7 @@ export default function DashboardPage({ searchTerm, onNavigate }) {
               {reports.months.length ? reports.months.map(([month,total])=><div className="trend-line" key={month}><span>{month}</span><i style={{width:(total/Math.max(1,...reports.months.map(m=>m[1]))*55)+"%"}}/><strong>{formatCurrency(total)}</strong></div>):<p>No dated invoices recorded.</p>}
             </Panel>
           </div><div className="content-grid dashboard-grid">
+            {reports.trends && <>
             <Panel
               title="Repair status"
               subtitle="Order count by current status"
@@ -172,25 +225,27 @@ export default function DashboardPage({ searchTerm, onNavigate }) {
               )}
             </Panel>
 
+            </>}
             <Panel
               title="Parts usage"
               subtitle="Most recently reported inventory usage"
               className="grid-span-2"
             >
-              <DataTable
+              {reports.usage?.usage_by_product ? <DataTable
                 searchTerm={searchTerm}
                 columns={[
                   { key: "product_name", label: "Part" },
                   { key: "product_id", label: "Product ID" },
                   { key: "quantity_used", label: "Units used" },
                 ]}
-                rows={reports.usage?.usage_by_product || []}
+                rows={reports.usage.usage_by_product}
                 rowKey={(row) => row.product_id}
                 emptyTitle="No usage recorded"
                 emptyMessage="Parts usage will appear here after they are assigned to a repair."
-              />
+              /> : <div className="quiet-empty">Parts usage is unavailable. Retry when the API recovers.</div>}
             </Panel>
 
+            {reports.trends && <>
             <Panel
               title="Technician workload"
               subtitle="Repair orders by assigned technician"
@@ -217,12 +272,13 @@ export default function DashboardPage({ searchTerm, onNavigate }) {
               )}
             </Panel>
 
+            </>}
             <Panel
               title="Low-stock items"
               subtitle="Inventory below the reorder threshold"
               className="grid-span-1"
             >
-              <DataTable
+              {reports.usage ? <DataTable
                 searchTerm={searchTerm}
                 columns={[
                   { key: "product_name", label: "Item" },
@@ -232,7 +288,7 @@ export default function DashboardPage({ searchTerm, onNavigate }) {
                 rowKey={(row) => row.product_id}
                 emptyTitle="Stock levels look good"
                 emptyMessage="Items below the low-stock threshold will appear here."
-              />
+              /> : <div className="quiet-empty">Stock levels are unavailable. Retry when the API recovers.</div>}
             </Panel>
           </div>
         </>

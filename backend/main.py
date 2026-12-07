@@ -166,3 +166,8 @@ async def http_exception_handler(
 @app.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:
     return HealthResponse(status="ok")
+
+
+@app.get("/status", response_model=HealthResponse, include_in_schema=False)
+async def status_check() -> HealthResponse:
+    return HealthResponse(status="ok")

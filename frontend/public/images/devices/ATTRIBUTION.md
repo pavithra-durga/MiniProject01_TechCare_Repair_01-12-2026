@@ -35,3 +35,5 @@ These photographs are resized WebP adaptations distributed under the [Pexels Lic
 | microscope-tech.webp | Tima Miroshnichenko | [Technician using soldering tools and microscope](https://www.pexels.com/photo/a-man-in-gray-jacket-repairing-a-device-6755062/) |
 | electronics-tools.webp | Kaboompics | [Electronics repair tools](https://www.pexels.com/photo/tools-on-a-desktop-7286026/) |
 | repair-team.webp | Bulat843 | [Technicians in repair shop](https://www.pexels.com/photo/technicians-working-in-electronics-repair-shop-33694014/) |
+
+TechCare generated editorial images (2026-12-07): `techcare-workshop.webp`, `techcare-engineer.webp`, and `techcare-diagnostics.webp` were created for this project with OpenAI ImageGen. They depict illustrative people and scenes, not actual TechCare employees or customer devices. The WebP files are optimized copies of the generated originals.

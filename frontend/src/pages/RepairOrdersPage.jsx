@@ -65,6 +65,12 @@ export default function RepairOrdersPage({
   const [completingOrder, setCompletingOrder] = useState("");
   const [updatingStatus, setUpdatingStatus] = useState(false);
   const [error, setError] = useState("");
+  useEffect(() => {
+    if (draft?.action === "open" && draft.kind === "order") {
+      const row = orders.find(item => item.order_id === draft.id);
+      if (row) { setDetail(row); setDrawer("Order details"); }
+    }
+  }, [draft, orders]);
 
   const activeOrders = orders.filter(
     (order) =>

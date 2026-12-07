@@ -5,6 +5,7 @@ import RepairOrdersPage from "./pages/RepairOrdersPage.jsx";
 import InventoryPage from "./pages/InventoryPage.jsx";
 import InvoicesPage from "./pages/InvoicesPage.jsx";
 import Icon from "./components/Icon.jsx";
+import GlobalSearch from "./components/GlobalSearch.jsx";
 import AuthPage from "./pages/AuthPage.jsx";
 import AssistantPage from "./pages/AssistantPage.jsx";
 import PredictionPage from "./pages/PredictionPage.jsx";
@@ -70,6 +71,7 @@ function App() {
   const [recentInvoices, setRecentInvoices] = useState([]);
   const [notice, setNotice] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
+  const [globalSearchOpen, setGlobalSearchOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem("techcare.theme") || "light");
@@ -94,6 +96,16 @@ function App() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem("techcare.theme", theme);
   }, [theme]);
+  useEffect(() => {
+    function shortcut(event) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setGlobalSearchOpen(true);
+      }
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, []);
   const CurrentPage = pageComponents[activePage];
   const activeLabel = navigation.find((item) => item.id === activePage)?.label;
   const authUser = session?.user;
@@ -470,6 +482,7 @@ function App() {
             <kbd>/</kbd>
           </label>}
           <div className="topbar-right">
+            <button className="global-search-trigger" type="button" onClick={() => setGlobalSearchOpen(true)}><Icon name="search" size={17} /> Search all <kbd>Ctrl K</kbd></button>
             <span className={`api-indicator api-${apiStatus}`} role="status">API {apiStatus === "checking" ? "checking" : apiStatus}</span>
             <button className="theme-switch" aria-label="Toggle dark theme" aria-pressed={theme === "dark"} onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>{theme === "dark" ? "☀ Light" : "☾ Dark"}</button>
             <details className="account-menu"><summary><span className="profile-avatar">{profileName.slice(0,1).toUpperCase()}</span><span>{profileName}</span>⌄</summary>
@@ -477,6 +490,7 @@ function App() {
             </details>
           </div>
         </header>
+        {globalSearchOpen && <GlobalSearch onClose={() => setGlobalSearchOpen(false)} onOpen={row => { selectPage(row.page, { action: "open", kind: row.kind, id: row.id }); setGlobalSearchOpen(false); }} />}
 
         <div className="page-container">
           <CurrentPage

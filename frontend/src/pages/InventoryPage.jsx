@@ -17,7 +17,7 @@ import { formatCurrency, shortId } from "../utils/format.js";
 
 const emptyItemForm = { product_name: "", price: "", quantity: "0" };
 
-export default function InventoryPage({ onNotice, recentOrders, searchTerm }) {
+export default function InventoryPage({ onNotice, recentOrders, searchTerm, draft }) {
   const [items, setItems] = useState([]);
   const [itemForm, setItemForm] = useState(emptyItemForm);
   const [productId, setProductId] = useState("");
@@ -41,6 +41,12 @@ export default function InventoryPage({ onNotice, recentOrders, searchTerm }) {
     && [i.product_name,i.product_id,partCategory(i.product_name)].join(" ").toLowerCase().includes((searchTerm||"").toLowerCase()))
     .sort((a,b) => sort === "Name" ? a.product_name.localeCompare(b.product_name) : sort === "Unit price" ? b.price-a.price : a.quantity-b.quantity);
   function inspect(item) { setFocusItem(item); setDrawer("Item details"); }
+  useEffect(() => {
+    if (draft?.action === "open" && draft.kind === "part") {
+      const row = items.find(item => item.product_id === draft.id);
+      if (row) inspect(row);
+    }
+  }, [draft, items]);
   const availableItems = items.filter((item) => item.quantity > 0);
   const selectedItem = items.find((item) => item.product_id === productId);
 

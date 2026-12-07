@@ -21,7 +21,7 @@ const emptyDeviceForm = {
   issue_description: "",
 };
 
-export default function CustomersDevicesPage({ onNotice, searchTerm }) {
+export default function CustomersDevicesPage({ onNotice, searchTerm, draft }) {
   const [drawer,setDrawer] = useState("");
   const [detail,setDetail] = useState(null);
   const [tab,setTab] = useState("Customers");
@@ -36,6 +36,13 @@ export default function CustomersDevicesPage({ onNotice, searchTerm }) {
   const [savingCustomer, setSavingCustomer] = useState(false);
   const [savingDevice, setSavingDevice] = useState(false);
   const [error, setError] = useState("");
+  useEffect(() => {
+    if (draft?.action !== "open") return;
+    const row = draft.kind === "customer"
+      ? customers.find(item => item.customer_id === draft.id)
+      : devices.find(item => item.device_id === draft.id);
+    if (row) { setTab(draft.kind === "customer" ? "Customers" : "Devices"); setDetail(row); setDrawer("Record details"); }
+  }, [draft, customers, devices]);
 
   async function loadData(
     customerId = filterCustomerId,

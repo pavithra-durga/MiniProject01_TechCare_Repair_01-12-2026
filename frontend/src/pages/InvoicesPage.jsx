@@ -20,6 +20,7 @@ export default function InvoicesPage({
   onInvoicePaid,
   onInvoicesLoaded,
   searchTerm,
+  draft,
 }) {
   const [creating,setCreating]=useState(false);
   const [selected,setSelected]=useState(null);
@@ -31,6 +32,12 @@ export default function InvoicesPage({
   },[selected]);
   const [orders, setOrders] = useState([]);
   const [invoices, setInvoices] = useState([]);
+  useEffect(() => {
+    if (draft?.action === "open" && draft.kind === "invoice") {
+      const row = invoices.find(item => item.invoice_id === draft.id);
+      if (row) setSelected(row);
+    }
+  }, [draft, invoices]);
   const [orderId, setOrderId] = useState("");
   const [laborCharge, setLaborCharge] = useState("");
   const [loading, setLoading] = useState(true);

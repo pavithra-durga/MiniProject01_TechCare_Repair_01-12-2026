@@ -74,7 +74,7 @@ class AIServiceTests(unittest.TestCase):
         self.assertTrue(result.recommended_parts[0].in_stock)
         factory.assert_called_once_with()
         call = models.generate_content.call_args.kwargs
-        self.assertEqual(call["model"], os.getenv("GEMINI_MODEL") or "gemini-3.5-flash")
+        self.assertEqual(call["model"], os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite")
         self.assertEqual(call["config"]["response_mime_type"], "application/json")
         self.assertEqual(
             call["config"]["response_json_schema"],

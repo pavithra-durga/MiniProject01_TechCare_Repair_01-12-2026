@@ -46,7 +46,7 @@ function getErrorMessage(data, status) {
   );
 }
 
-async function request(
+async function requestOnce(
   path,
   { method = "GET", body, signal, timeoutMs = REQUEST_TIMEOUT_MS } = {},
 ) {
@@ -111,11 +111,29 @@ async function request(
         `The TechCare API request timed out after ${Math.round(timeoutMs / 1000)} seconds.`,
       );
     }
-    if (error instanceof TypeError) throw new Error("Could not reach the TechCare API. Check your connection and try again.");
+    if (error instanceof TypeError) {
+      const networkError = new Error("Could not reach the TechCare API. Check your connection and try again.");
+      networkError.code = "network_error";
+      throw networkError;
+    }
     throw error;
   } finally {
     clearTimeout(timeoutId);
     signal?.removeEventListener("abort", abortRequest);
+  }
+}
+
+async function request(path, options = {}) {
+  const method = options.method || "GET";
+  const maxAttempts = method === "GET" && path !== "/status" ? 3 : 1;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    try {
+      return await requestOnce(path, options);
+    } catch (error) {
+      const transient = [502, 503, 504].includes(error.status) || error.code === "network_error";
+      if (!transient || attempt + 1 === maxAttempts || options.signal?.aborted) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 500 * 2 ** attempt));
+    }
   }
 }
 
@@ -127,7 +145,7 @@ export const api = {
   mlMetadata: (signal) => request("/ml/metadata", { signal }),
   mlMetrics: (signal) => request("/ml/metrics", { signal }),
   predictRepair: (body) => request("/ml/predict", { method: "POST", body }),
-  getHealth: () => request("/health"),
+  getHealth: () => request("/status"),
 
   listCustomers: () => request("/customers"),
   createCustomer: (customer) =>

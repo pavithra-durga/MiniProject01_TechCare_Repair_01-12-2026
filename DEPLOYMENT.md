@@ -21,7 +21,7 @@ TechCare uses the existing Supabase project, one Render Free Python Web Service,
 | API | `SUPABASE_KEY` | Existing **server-side** Supabase key from root `.env` |
 | API | `SUPABASE_ANON_KEY` | Same project's publishable key; used to verify user tokens |
 | API | `GEMINI_API_KEY` | Existing Gemini key from root `.env` |
-| API | `GEMINI_MODEL` | `gemini-3.5-flash` by default; use a model available to your Gemini project |
+| API | `GEMINI_MODEL` | `gemini-3.5-flash-lite` by default; use a model available to your Gemini project |
 | API | `GEMINI_TIMEOUT_SECONDS` / `GEMINI_MAX_ATTEMPTS` | `40` / `2` by default |
 | API | `CORS_ORIGINS` | Automatically uses the exact frontend HTTPS origin |
 | API | `PYTHON_VERSION` | `3.12.13` |

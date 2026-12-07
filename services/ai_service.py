@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import time
 
@@ -10,6 +11,9 @@ from pydantic import ValidationError
 
 from backend.schemas import DiagnosisResponse, DiagnosisTurn
 from dao.inventory_dao import InventoryDAO
+
+
+logger = logging.getLogger(__name__)
 
 
 class AIConfigurationError(RuntimeError):
@@ -92,7 +96,7 @@ class AIService:
         for attempt in range(max_attempts):
             try:
                 response = self.client.models.generate_content(
-                    model=os.getenv("GEMINI_MODEL") or "gemini-3.5-flash",
+                    model=os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite",
                     contents=prompt,
                     config={
                         "response_mime_type": "application/json",
@@ -102,11 +106,13 @@ class AIService:
                 )
                 break
             except genai_errors.APIError as error:
+                logger.warning("Gemini generation failed: status=%s category=%s attempt=%s", getattr(error, "code", None), type(error).__name__, attempt + 1)
                 if getattr(error, "code", None) in (429, 500, 502, 503, 504) and attempt + 1 < max_attempts:
                     time.sleep(2**attempt)
                     continue
                 raise self._api_error(error) from error
             except (HTTPXTransportError, TransportError) as error:
+                logger.warning("Gemini transport failed: category=%s attempt=%s", type(error).__name__, attempt + 1)
                 if attempt + 1 < max_attempts:
                     time.sleep(2**attempt)
                     continue
