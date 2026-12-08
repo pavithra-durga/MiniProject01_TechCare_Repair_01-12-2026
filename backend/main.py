@@ -17,7 +17,7 @@ from backend.auth import get_current_user
 from backend.routers.ai import router as ai_router
 from backend.routers.ml import router as ml_router
 from services.ml_service import MLError, MLPredictionService
-from services.ai_service import AIService
+from services.ai_service import AIConfigurationError, AIDiagnosisError, AIService
 from backend.routers.operations import router as operations_router
 from backend.routers.repairs import router as repairs_router
 
@@ -32,6 +32,7 @@ class DeploymentStatusResponse(HealthResponse):
     revision: str | None = None
     gemini_model: str
     gemini_probe: Literal["checking", "ready", "failed", "not_run"]
+    gemini_probe_error: str | None = None
 
 
 class _SyntheticInventory:
@@ -49,9 +50,22 @@ def _probe_gemini(app: FastAPI) -> None:
         if not diagnosis.likely_cause or not diagnosis.diagnostic_steps:
             raise ValueError("The structured diagnosis was incomplete")
         app.state.gemini_probe = "ready"
+        app.state.gemini_probe_error = None
         logger.info("Gemini structured startup probe succeeded")
+    except AIDiagnosisError as error:
+        app.state.gemini_probe = "failed"
+        app.state.gemini_probe_error = (
+            f"provider_{error.provider_status}_{error.provider_reason or 'unspecified'}"
+            if error.provider_status else f"diagnosis_{error.status}"
+        )
+        logger.warning("Gemini structured startup probe failed: %s", app.state.gemini_probe_error)
+    except AIConfigurationError:
+        app.state.gemini_probe = "failed"
+        app.state.gemini_probe_error = "missing_key"
+        logger.warning("Gemini structured startup probe failed: missing_key")
     except Exception as error:
         app.state.gemini_probe = "failed"
+        app.state.gemini_probe_error = type(error).__name__
         logger.warning("Gemini structured startup probe failed: category=%s", type(error).__name__)
 
 
@@ -60,6 +74,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     app.state.supabase = create_supabase_client()
     app.state.ml_service = MLPredictionService()
     app.state.gemini_probe = "checking" if os.getenv("RENDER") == "true" else "not_run"
+    app.state.gemini_probe_error = None
     logger.info(
         "Gemini configuration: model=%s key_configured=%s revision=%s",
         os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite",
@@ -214,4 +229,5 @@ async def status_check(request: Request) -> DeploymentStatusResponse:
         revision=os.getenv("RENDER_GIT_COMMIT") or None,
         gemini_model=os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite",
         gemini_probe=getattr(request.app.state, "gemini_probe", "not_run"),
+        gemini_probe_error=getattr(request.app.state, "gemini_probe_error", None),
     )

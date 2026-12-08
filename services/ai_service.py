@@ -19,6 +19,10 @@ logger = logging.getLogger(__name__)
 def _safe_provider_reason(error: genai_errors.APIError) -> str:
     """Keep useful provider diagnostics without logging prompts or credentials."""
     message = str(getattr(error, "message", "")).upper()
+    if "API KEY NOT VALID" in message or "API_KEY_INVALID" in message:
+        return "api_key_invalid"
+    if "SCHEMA" in message or "RESPONSEJSONSCHEMA" in message:
+        return "invalid_schema"
     for marker in (
         "API_KEY_INVALID", "KEY_EXPIRED", "INVALID_SCHEMA",
         "DEADLINE_EXCEEDED", "RESOURCE_EXHAUSTED", "PERMISSION_DENIED",
@@ -35,9 +39,12 @@ class AIConfigurationError(RuntimeError):
 
 
 class AIDiagnosisError(RuntimeError):
-    def __init__(self, message: str, status: int = 502):
+    def __init__(self, message: str, status: int = 502,
+                 provider_status: int | None = None, provider_reason: str = ""):
         super().__init__(message)
         self.status = status
+        self.provider_status = provider_status
+        self.provider_reason = provider_reason
 
 
 class AIService:
@@ -179,7 +186,8 @@ class AIService:
     def _api_error(error: genai_errors.APIError) -> AIDiagnosisError:
         code = getattr(error, "code", None)
         if code == 400 and _safe_provider_reason(error) == "api_key_invalid":
-            return AIDiagnosisError("The Gemini server key is invalid. Update GEMINI_API_KEY in Render.")
+            return AIDiagnosisError("The Gemini server key is invalid. Update GEMINI_API_KEY in Render.",
+                                    provider_status=code, provider_reason="api_key_invalid")
         message = {
             400: "Gemini rejected the request. Check the server key and model configuration.",
             401: "The Gemini server key was rejected.",
@@ -189,4 +197,5 @@ class AIService:
             503: "Gemini is temporarily unavailable after retrying. Please try again shortly.",
             504: "Gemini timed out after retrying. Please try again shortly.",
         }.get(code, "Gemini diagnosis request failed. Please retry.")
-        return AIDiagnosisError(message, code if code in (429, 503, 504) else 502)
+        return AIDiagnosisError(message, code if code in (429, 503, 504) else 502,
+                                provider_status=code, provider_reason=_safe_provider_reason(error))
