@@ -16,6 +16,19 @@ from dao.inventory_dao import InventoryDAO
 logger = logging.getLogger(__name__)
 
 
+def _safe_provider_reason(error: genai_errors.APIError) -> str:
+    """Keep useful provider diagnostics without logging prompts or credentials."""
+    message = str(getattr(error, "message", "")).upper()
+    for marker in (
+        "DEADLINE_EXCEEDED", "RESOURCE_EXHAUSTED", "PERMISSION_DENIED",
+        "UNAUTHENTICATED", "INVALID_ARGUMENT", "NOT_FOUND", "UNAVAILABLE",
+        "INTERNAL", "QUOTA", "RATE LIMIT", "TIMED OUT",
+    ):
+        if marker in message:
+            return marker.lower().replace(" ", "_")
+    return "unspecified"
+
+
 class AIConfigurationError(RuntimeError):
     pass
 
@@ -106,7 +119,12 @@ class AIService:
                 )
                 break
             except genai_errors.APIError as error:
-                logger.warning("Gemini generation failed: status=%s category=%s attempt=%s", getattr(error, "code", None), type(error).__name__, attempt + 1)
+                logger.warning(
+                    "Gemini generation failed: model=%s status=%s category=%s reason=%s attempt=%s",
+                    os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite",
+                    getattr(error, "code", None), type(error).__name__,
+                    _safe_provider_reason(error), attempt + 1,
+                )
                 if getattr(error, "code", None) in (429, 500, 502, 503, 504) and attempt + 1 < max_attempts:
                     time.sleep(2**attempt)
                     continue
@@ -125,6 +143,7 @@ class AIService:
                 ) from error
 
         if not response.text:
+            logger.warning("Gemini generation failed: category=empty_response")
             raise AIDiagnosisError(
                 "Gemini returned an empty diagnosis. Please try again."
             )
@@ -132,6 +151,7 @@ class AIService:
         try:
             diagnosis = DiagnosisResponse.model_validate_json(response.text)
         except ValidationError as error:
+            logger.warning("Gemini generation failed: category=invalid_schema")
             raise AIDiagnosisError(
                 "Gemini returned a diagnosis in an invalid format."
             ) from error

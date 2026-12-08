@@ -14,6 +14,7 @@ from services.ai_service import (
     AIDiagnosisError,
     AIConfigurationError,
     AIService,
+    _safe_provider_reason,
 )
 
 
@@ -46,6 +47,12 @@ def valid_diagnosis_payload() -> dict[str, object]:
 
 
 class AIServiceTests(unittest.TestCase):
+    def test_provider_reason_logs_only_known_categories(self) -> None:
+        error = genai_errors.APIError(503, {"message": "DEADLINE_EXCEEDED for private customer details"})
+        self.assertEqual(_safe_provider_reason(error), "deadline_exceeded")
+        error = genai_errors.APIError(502, {"message": "private customer details"})
+        self.assertEqual(_safe_provider_reason(error), "unspecified")
+
     def test_diagnose_sends_inventory_and_parses_structured_response(self) -> None:
         expected = valid_diagnosis_payload()
         models = Mock()
