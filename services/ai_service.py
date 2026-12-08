@@ -20,6 +20,7 @@ def _safe_provider_reason(error: genai_errors.APIError) -> str:
     """Keep useful provider diagnostics without logging prompts or credentials."""
     message = str(getattr(error, "message", "")).upper()
     for marker in (
+        "API_KEY_INVALID", "KEY_EXPIRED", "INVALID_SCHEMA",
         "DEADLINE_EXCEEDED", "RESOURCE_EXHAUSTED", "PERMISSION_DENIED",
         "UNAUTHENTICATED", "INVALID_ARGUMENT", "NOT_FOUND", "UNAVAILABLE",
         "INTERNAL", "QUOTA", "RATE LIMIT", "TIMED OUT",
@@ -45,13 +46,16 @@ class AIService:
         inventory_dao: InventoryDAO,
         client: genai.Client | None = None,
     ) -> None:
-        if not os.getenv("GEMINI_API_KEY", "").strip():
+        api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        if not api_key:
             raise AIConfigurationError(
                 "GEMINI_API_KEY is not configured. Add it to the project .env file."
             )
 
         self.inventory_dao = inventory_dao
-        self.client = client if client is not None else genai.Client()
+        # Pass the selected key explicitly: the SDK otherwise prefers
+        # GOOGLE_API_KEY when both environment variables are present.
+        self.client = client if client is not None else genai.Client(api_key=api_key)
 
     @staticmethod
     def _setting(name: str, default: int, minimum: int, maximum: int) -> int:
@@ -174,6 +178,8 @@ class AIService:
     @staticmethod
     def _api_error(error: genai_errors.APIError) -> AIDiagnosisError:
         code = getattr(error, "code", None)
+        if code == 400 and _safe_provider_reason(error) == "api_key_invalid":
+            return AIDiagnosisError("The Gemini server key is invalid. Update GEMINI_API_KEY in Render.")
         message = {
             400: "Gemini rejected the request. Check the server key and model configuration.",
             401: "The Gemini server key was rejected.",

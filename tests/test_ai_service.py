@@ -48,6 +48,9 @@ def valid_diagnosis_payload() -> dict[str, object]:
 
 class AIServiceTests(unittest.TestCase):
     def test_provider_reason_logs_only_known_categories(self) -> None:
+        invalid_key = genai_errors.APIError(400, {"message": "API_KEY_INVALID for a private project"})
+        self.assertEqual(_safe_provider_reason(invalid_key), "api_key_invalid")
+        self.assertIn("server key is invalid", str(AIService._api_error(invalid_key)))
         error = genai_errors.APIError(503, {"message": "DEADLINE_EXCEEDED for private customer details"})
         self.assertEqual(_safe_provider_reason(error), "deadline_exceeded")
         error = genai_errors.APIError(502, {"message": "private customer details"})
@@ -62,7 +65,7 @@ class AIServiceTests(unittest.TestCase):
         client = SimpleNamespace(models=models)
 
         with (
-            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key"}),
+            patch.dict(os.environ, {"GEMINI_API_KEY": "test-key", "GOOGLE_API_KEY": "wrong-key"}),
             patch("services.ai_service.genai.Client", return_value=client) as factory,
         ):
             service = AIService(FakeInventoryDAO())
@@ -79,7 +82,7 @@ class AIServiceTests(unittest.TestCase):
             ),
         )
         self.assertTrue(result.recommended_parts[0].in_stock)
-        factory.assert_called_once_with()
+        factory.assert_called_once_with(api_key="test-key")
         call = models.generate_content.call_args.kwargs
         self.assertEqual(call["model"], os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite")
         self.assertEqual(call["config"]["response_mime_type"], "application/json")

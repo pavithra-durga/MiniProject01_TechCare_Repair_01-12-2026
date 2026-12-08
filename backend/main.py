@@ -1,4 +1,5 @@
 import logging
+import os
 from contextlib import asynccontextmanager
 from typing import AsyncGenerator, Literal
 
@@ -25,10 +26,21 @@ class HealthResponse(BaseModel):
     status: Literal["ok"]
 
 
+class DeploymentStatusResponse(HealthResponse):
+    revision: str | None = None
+    gemini_model: str
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     app.state.supabase = create_supabase_client()
     app.state.ml_service = MLPredictionService()
+    logger.info(
+        "Gemini configuration: model=%s key_configured=%s revision=%s",
+        os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite",
+        bool(os.getenv("GEMINI_API_KEY", "").strip()),
+        os.getenv("RENDER_GIT_COMMIT", "local")[:12],
+    )
     yield
 
 
@@ -168,6 +180,10 @@ async def health() -> HealthResponse:
     return HealthResponse(status="ok")
 
 
-@app.get("/status", response_model=HealthResponse, include_in_schema=False)
-async def status_check() -> HealthResponse:
-    return HealthResponse(status="ok")
+@app.get("/status", response_model=DeploymentStatusResponse, include_in_schema=False)
+async def status_check() -> DeploymentStatusResponse:
+    return DeploymentStatusResponse(
+        status="ok",
+        revision=os.getenv("RENDER_GIT_COMMIT") or None,
+        gemini_model=os.getenv("GEMINI_MODEL") or "gemini-3.5-flash-lite",
+    )
